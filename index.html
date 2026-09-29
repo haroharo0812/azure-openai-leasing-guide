@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Azure OpenAI × M365 Copilot × Power Platform 実践調査報告書（リース会社情シス編）</title>
+<style>
+:root{
+  --ink:#1f2430; --sub:#5a6270; --line:#dde1e8; --bg:#f2f4f7; --card:#ffffff;
+  --accent:#0f5fa8; --accent2:#0b7a5c; --warn:#b45309; --danger:#b3261e;
+  --chip-official:#0b7a5c; --chip-vendor:#0f5fa8; --chip-media:#b45309; --chip-comm:#7c3aed; --chip-unv:#6b7280;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:15px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px 80px}
+header.hero{background:linear-gradient(135deg,#0d2b4e 0%,#0f5fa8 55%,#0b7a5c 100%);color:#fff;padding:44px 18px 38px;margin-bottom:26px}
+header.hero .inner{max-width:1120px;margin:0 auto}
+header.hero h1{font-size:26px;margin:0 0 10px;line-height:1.45}
+header.hero p{margin:4px 0;opacity:.92;font-size:13.5px}
+.meta-chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.meta-chips span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;font-size:12px}
+section.ch{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 30px;margin-bottom:26px;scroll-margin-top:16px}
+h2{font-size:21px;border-left:6px solid var(--accent);padding-left:12px;margin:4px 0 16px;line-height:1.4}
+h2 .num{color:var(--accent);font-size:13px;display:block;letter-spacing:.08em}
+h3{font-size:16.5px;margin:26px 0 10px;padding:6px 10px;background:#eef3f9;border-radius:6px;border-left:4px solid var(--accent)}
+h4{font-size:15px;margin:18px 0 8px;color:#0d2b4e}
+p{margin:8px 0}
+ul,ol{margin:8px 0;padding-left:24px}
+li{margin:4px 0}
+.lead{font-size:15px;color:#33404f;background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0 16px}
+.tblwrap{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff}
+th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left}
+th{background:#eef1f6;font-size:12.5px;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfd}
+td .small,p .small{font-size:12px;color:var(--sub)}
+.badge{display:inline-block;border-radius:4px;padding:1px 8px;font-size:11px;color:#fff;font-weight:600;white-space:nowrap;vertical-align:1px;margin-right:4px}
+.b-official{background:var(--chip-official)}
+.b-vendor{background:var(--chip-vendor)}
+.b-media{background:var(--chip-media)}
+.b-comm{background:var(--chip-comm)}
+.b-unv{background:var(--chip-unv)}
+.b-verified{background:#155e2f}
+.b-fixed{background:var(--danger)}
+.b-preview{background:#8a5a00}
+.note{background:#fff8e6;border:1px solid #f0d488;border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13.5px}
+.note.red{background:#fdf0ef;border-color:#e6b1ac}
+.note.green{background:#eef8f2;border-color:#a9d8bd}
+.note b:first-child{display:inline-block;margin-right:6px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0}
+.kpi{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .t{font-weight:700;color:#0d2b4e;font-size:13.5px;margin-bottom:4px}
+.kpi .d{font-size:12.5px;color:var(--sub)}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px;margin:8px 0}
+.toc a{display:block;background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px;color:var(--ink)}
+.toc a:hover{background:#e9eef6;text-decoration:none}
+.toc a b{color:var(--accent);margin-right:8px;font-size:12px}
+.card-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:14px 0}
+.excard{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.excard .hd{background:#0d2b4e;color:#fff;padding:9px 14px;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.excard .hd .lv{font-size:11px;background:rgba(255,255,255,.2);border-radius:999px;padding:2px 10px;font-weight:600;white-space:nowrap}
+.excard .bd{padding:12px 16px}
+.excard dl{margin:0;display:grid;grid-template-columns:92px 1fr;gap:4px 10px;font-size:13.5px}
+.excard dt{font-weight:700;color:#0d2b4e;white-space:nowrap}
+.excard dd{margin:0}
+.top-link{text-align:right;margin-top:14px;font-size:12.5px}
+.src{font-size:12px;color:var(--sub);margin-top:6px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.flow .step{background:#eef3f9;border:1px solid #c9d7e8;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;color:#0d2b4e}
+.flow .arr{color:var(--accent);font-weight:700}
+code{background:#eef1f6;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:12.5px}
+pre{background:#101826;color:#dce6f2;border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:12.5px;line-height:1.6}
+pre code{background:none;border:none;color:inherit;padding:0}
+footer{max-width:1120px;margin:0 auto;padding:8px 18px 40px;color:var(--sub);font-size:12px}
+@media print{
+  body{background:#fff}
+  section.ch{border:none;padding:8px 0;break-inside:avoid-page}
+  header.hero{background:#0d2b4e}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="inner">
+    <h1>Azure OpenAI × Microsoft 365 Copilot × Power Platform<br>業務効率化 実践調査報告書 — リース会社情報システム部門 参画準備編</h1>
+    <p>ユーザーヒアリング起点の業務効率化案件に向けた自習用資料。実践例（仕様・手順つき）／公式事例／コミュニティ発アイデア／リース業ドメイン／規制の線引きを一冊に統合。</p>
+    <div class="meta-chips">
+      <span>作成日: 2026-09-02</span>
+      <span>調査方式: 8次元並列Web調査＋敵対的検証＋欠落補完（計20エージェント）</span>
+      <span>検証: 主要主張48件を一次情報で照合（confirmed 41 / refuted 4 / unverified 3）</span>
+      <span>用途: 本人閲覧用（社外提出物ではない）</span>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+
+<section class="ch" id="ch1">
+<h2><span class="num">第1章</span>この報告書について（調査方法と凡例）</h2>
+<p>次の参画候補案件「大手リース会社の情報システム部門で、ユーザーヒアリングを起点に Azure OpenAI・Microsoft 365 Copilot・Power Platform による業務効率化を実施する」に備えた<b>自習用の調査報告書</b>。既存の強み（M365 Copilot / Copilot Studio / Power Platform の実務知見）を前提に、ギャップである <b>Azure OpenAI（現 Microsoft Foundry）側の技術・費用・統制</b>と<b>リース業ドメイン</b>を厚めに調査した。</p>
+<h3>調査方法</h3>
+<ul>
+<li>8つの調査次元（Azure OpenAI現在地／Power Platform接続／Copilotエコシステム／RAG実装／リース業ドメイン／公式事例／コミュニティ／ガバナンス・コスト）を並列調査し、各次元の主要主張（上位6件）を別エージェントが一次情報（Microsoft Learn・公式発表・法令）への反証を試みる形で検証。</li>
+<li>その後、完全性批評により欠落を特定し、3テーマ（ヒアリング方法論／帳票AI-OCR／金融・リース規制）を補完調査。</li>
+<li>検証結果はrefuted（誤りと判明）を訂正済みの内容で記載し、訂正箇所には <span class="badge b-fixed">訂正済</span> を付した。一覧は<a href="#ch18">第18章</a>。</li>
+</ul>
+<h3>凡例（情報の信頼性ラベル）</h3>
+<div class="tblwrap"><table>
+<tr><th>ラベル</th><th>意味</th></tr>
+<tr><td><span class="badge b-official">公式</span></td><td>Microsoft Learn／公式ブログ／企業の公式プレスリリース・IR／官公庁・法令</td></tr>
+<tr><td><span class="badge b-vendor">ベンダー</span></td><td>SIer・パートナー企業の技術ブログ、ベンダー発表（一定の信頼性はあるが宣伝バイアスあり得る）</td></tr>
+<tr><td><span class="badge b-media">報道</span></td><td>日経・ITmedia等の報道（一次発表の転載含む）</td></tr>
+<tr><td><span class="badge b-comm">コミュニティ</span></td><td>Qiita / Zenn / note / 個人ブログ。再現性・最新性は要自己検証</td></tr>
+<tr><td><span class="badge b-unv">未確認</span></td><td>一次情報で裏取りできなかった情報。採用前に要再確認</td></tr>
+<tr><td><span class="badge b-verified">検証済</span></td><td>敵対的検証エージェントが一次情報で照合し confirmed となった主張</td></tr>
+<tr><td><span class="badge b-preview">Preview</span></td><td>プレビュー機能（SLAなし・本番非推奨・仕様変更あり得る）</td></tr>
+</table></div>
+<div class="note"><b>⚠ 前提・注意</b>情報は2026年9月2日時点。この分野は変化が極端に速く（直近1年でGPT-5.1→5.6と5世代進行、サービス名称も変更）、<b>着任時には必ず最新のLearn・メッセージセンターで再確認する</b>こと。円表示の金額は特記なき限り「1ドル=150円と仮定した概算」であり、Azureの円建て請求は為替連動で変動する。正式な見積りはAzure料金計算ツールで行う。</div>
+</section>
+
+<section class="ch" id="toc">
+<h2><span class="num">目次</span>全18章</h2>
+<div class="toc">
+<a href="#ch1"><b>01</b>この報告書について（調査方法と凡例）</a>
+<a href="#ch2"><b>02</b>最初に押さえる10の事実（2026年9月時点）</a>
+<a href="#ch3"><b>03</b>案件の見取り図 — 役割・スキルギャップ整理</a>
+<a href="#ch4"><b>04</b>Azure OpenAI / Microsoft Foundry の現在地</a>
+<a href="#ch5"><b>05</b>3技術の使い分け — 公式の判断軸</a>
+<a href="#ch6"><b>06</b>Power Platform × Azure OpenAI 接続経路と課金</a>
+<a href="#ch7"><b>07</b>Copilot Studio の現在 — Credits・ハーネス・BYOM</a>
+<a href="#ch8"><b>08</b>社内文書RAGの実装方式（On Your Data廃止後）</a>
+<a href="#ch9"><b>09</b>帳票AI-OCR・構造化抽出（リース業務の本丸）</a>
+<a href="#ch10"><b>10</b>リース業界の業務ドメインと2026-27年の環境</a>
+<a href="#ch11"><b>11</b>金融・リース特有の規制とデータの線引き</a>
+<a href="#ch12"><b>12</b>実践例カタログ（仕様・手順つき）</a>
+<a href="#ch13"><b>13</b>公式導入事例集（定量効果つき）</a>
+<a href="#ch14"><b>14</b>コミュニティ発アイデア集</a>
+<a href="#ch15"><b>15</b>ヒアリング→案件化の方法論</a>
+<a href="#ch16"><b>16</b>ガバナンスとコスト設計</a>
+<a href="#ch17"><b>17</b>学習リソース集</a>
+<a href="#ch18"><b>18</b>未確認事項・訂正事項一覧</a>
+</div>
+</section>
+
+<section class="ch" id="ch2">
+<h2><span class="num">第2章</span>最初に押さえる10の事実（2026年9月時点）</h2>
+<p class="lead">この案件に関わる技術・業界の「今」を10点に圧縮。詳細は各章へ。</p>
+<div class="kpi-grid">
+<div class="kpi"><div class="t">① Azure AI Foundry は「Microsoft Foundry」に改称済み <span class="badge b-verified">検証済</span></div><div class="d">Ignite 2025（2025年11月）発表。Azure OpenAIは廃止されておらず「Foundry Models sold by Azure」の一部として存続。ポータルは ai.azure.com（新Foundry / Foundry classic の切替式）。→<a href="#ch4">第4章</a></div></div>
+<div class="kpi"><div class="t">② 最新モデルはGPT-5.6系（Sol/Terra/Luna） <span class="badge b-verified">検証済</span></div><div class="d">2026年7月リリース、コンテキスト105万トークン。Japan EastのGlobal Standardで主要テキストモデルはほぼ利用可。o系・gpt-4o初版などは2026年10〜12月に大量リタイア予定。→<a href="#ch4">第4章</a></div></div>
+<div class="kpi"><div class="t">③ Azure OpenAI On Your Data は2026年10月14日に廃止 <span class="badge b-verified">検証済</span></div><div class="d">RAGの旧定番が非推奨→廃止確定。後継は Foundry Agent Service + Foundry IQ（agentic retrieval）。新規RAG構築の方式選定が完全に変わった。→<a href="#ch8">第8章</a></div></div>
+<div class="kpi"><div class="t">④ AI Builderクレジットは2026年11月1日に消滅 <span class="badge b-official">公式</span></div><div class="d">シードクレジットは全顧客から削除（EA含む）。後継はCopilot Credits（自動変換なし）。プロンプト実行の費用設計はCopilot Credits前提に。→<a href="#ch6">第6章</a></div></div>
+<div class="kpi"><div class="t">⑤ Copilot Studioの通貨は「Copilot Credits」に統一済み <span class="badge b-verified">検証済</span></div><div class="d">2025年9月1日にメッセージから改称（数量・レート変更なし）。25,000クレジット=月$200（¥29,985）、PAYG $0.01/クレジット。M365 CopilotユーザーのNo charge範囲は標準ハーネスのほぼ全行に拡大。→<a href="#ch7">第7章</a></div></div>
+<div class="kpi"><div class="t">⑥ E3のみでは Azure OpenAI に到達する経路がゼロ <span class="badge b-verified">検証済</span></div><div class="d">AOAIコネクタ=Premium、HTTPアクション=Premium、カスタムコネクタ不可、AI BuilderアクションもPremium扱い。最低でもPower Automate Premium（¥2,248/月）等が前提。→<a href="#ch6">第6章</a></div></div>
+<div class="kpi"><div class="t">⑦ 新リース会計基準は2027年4月から強制適用 <span class="badge b-verified">検証済</span></div><div class="d">企業会計基準第34号。借手全リースのオンバランス化・貸手第2法廃止・注記拡充。リース会社は顧客問い合わせ増・システム改修・商機化（SMFL assetforce等）の渦中で、契約書AI読取（KLAS等）が監査法人の標準手法に。→<a href="#ch10">第10章</a></div></div>
+<div class="kpi"><div class="t">⑧ 同業ベンチマークは三菱HCキャピタル <span class="badge b-official">公式</span></div><div class="d">Azure OpenAI×日立で全社生成AI（2024年3月〜、2,200名、与信関連業務含む）。2025年にはLayerX Ai Workforceで見積書→リース資産登録を自動化し年1.2万時間削減見込み。→<a href="#ch10">第10章</a>・<a href="#ch13">第13章</a></div></div>
+<div class="kpi"><div class="t">⑨ 帳票抽出の公式推奨は「非定型=Content Understanding」 <span class="badge b-official">公式</span></div><div class="d">2025年11月GAのLLM型抽出サービス（ゼロショット・信頼度スコア・出典つき、Japan East対応）。定型はDocument Intelligence（カスタム抽出 約¥4.8/頁）。取引先ごとに不揃いなリース帳票と直結。→<a href="#ch9">第9章</a></div></div>
+<div class="kpi"><div class="t">⑩ 金融庁AIDPは第1.1版（2026年3月）・信用情報はAI入力禁止が安全側 <span class="badge b-official">公式</span></div><div class="d">AIディスカッションペーパーは規制ではなく論点整理（貸金業者含む）。CIC/JICC照会データは貸金業法41条の38等の目的外利用禁止（罰則付き）が最も硬い制約。データ3段分類で線引きする。→<a href="#ch11">第11章</a></div></div>
+</div>
+</section>
+
+<section class="ch" id="ch3">
+<h2><span class="num">第3章</span>案件の見取り図 — 役割・スキルギャップ整理</h2>
+<h3>3-1. この案件で求められるもの（案件情報からの整理）</h3>
+<ul>
+<li><b>ヒアリング型</b>: 利用部門から業務課題を聞き取り、効率化案件として企画・実装まで運ぶ。ユーザーとの距離が近い。</li>
+<li><b>3技術の使い分け</b>: Azure OpenAI（カスタム構築）/ M365 Copilot（既製・全社生産性）/ Power Platform（接着剤・自動化）を課題に応じて選定・組み合わせる。</li>
+<li><b>エンジニアスキル</b>: 単なる推進役ではなく、実装（フロー・エージェント・API連携・RAG）まで自分で行える技術力。</li>
+</ul>
+<h3>3-2. 既存スキルとのギャップマップ</h3>
+<div class="tblwrap"><table>
+<tr><th>領域</th><th>現在の習熟（これまでの実務・成果物ベース）</th><th>この案件で必要</th><th>ギャップ</th></tr>
+<tr><td>M365 Copilot（展開・統制・活用）</td><td>◎ 全社導入支援・利用率向上・統制文書一式の実績</td><td>◯</td><td>ほぼなし。Copilot Credits統一・Copilot Chat無償版の課金構造（第7章）だけ更新</td></tr>
+<tr><td>Copilot Studio</td><td>◎ 設計書・手順書・実構築多数（トピック/生成回答/カード/エージェントフロー）</td><td>◎</td><td>小: 2026年6月の新オーケストレーター/3ハーネス化・BYOM・Foundry接続が新出（第7章）</td></tr>
+<tr><td>Power Automate / Power Apps</td><td>◎ ライセンス境界・ゼロコスト設計に精通</td><td>◎</td><td>小: AOAI接続4経路とHTTP直叩きパターン（第6章）、AI Builderクレジット廃止後の費用設計</td></tr>
+<tr><td>Azure OpenAI / Foundry</td><td>△ 調査知識中心・実構築経験薄</td><td>◎</td><td><b>大: 本報告書の主対象。</b>リソース作成→デプロイ→API呼び出し→RAG→統制の一連（第4・8・16章）</td></tr>
+<tr><td>Azureインフラ（VNet/APIM/監視）</td><td>△</td><td>◯（構成の理解と設計判断ができれば可）</td><td>中: Private Endpoint・Entra IDキーレス・APIMゲートウェイの定石（第4・16章）</td></tr>
+<tr><td>業務ヒアリング→案件化</td><td>◎ サポート統括・3000社対応・導入推進哲学あり</td><td>◎</td><td>ほぼなし。CAF/シナリオライブラリ等「Microsoft公式の語彙」への翻訳のみ（第15章）</td></tr>
+<tr><td>リース業ドメイン</td><td>×（空調業界からの転換）</td><td>◯</td><td>大: 業務フロー・書類・新リース会計基準・業界の生成AI動向（第10章）</td></tr>
+<tr><td>金融系の規制・統制</td><td>◯ RCM/監査法人合意下での統制設計経験あり</td><td>◯</td><td>中: FISC・金融庁AIDP・信用情報の目的外利用など金融固有レイヤー（第11章）</td></tr>
+</table></div>
+<div class="note green"><b>✔ 構造的な強み</b>この案件の技術構成は「M365 Copilot＋Copilot Studio＋Power Platformの上に、足りない場面だけAzure OpenAIを足す」というMicrosoft公式の推奨構造（第5章のCAF決定木）と一致している。つまり既存スキルは土台としてそのまま効き、新規学習はAzure側の1レイヤーに集中投資すればよい。現職の「お膳立て注力・利用者に合わせた導線設計」の哲学は、日清食品・JCB等の公式成功事例（第13章）が採った方法と同型。</div>
+</section>
+
+<section class="ch" id="ch4">
+<h2><span class="num">第4章</span>Azure OpenAI / Microsoft Foundry の現在地（2026年9月）</h2>
+<p class="lead">「Azure OpenAI Service」を学ぼうとすると、まず名称と場所が変わっていることに面食らう。この章は最初に読む「地図」。</p>
+
+<h3>4-1. 名称の系譜と現在の姿 <span class="badge b-verified">検証済</span></h3>
+<div class="flow">
+<span class="step">Azure AI Studio</span><span class="arr">→</span>
+<span class="step">Azure AI Foundry（Ignite 2024）</span><span class="arr">→</span>
+<span class="step">Microsoft Foundry（Ignite 2025 / 2025-11-18発表）</span>
+</div>
+<ul>
+<li>Microsoftは Foundry を「AIアプリとエージェントの工場」として M365・Fabric と並ぶ第3の柱に位置づけ、Azure OpenAI Service / Azure AI Studio / Azure ML / Azure AI Search 等を単一プラットフォームに統合。<span class="badge b-official">公式</span> <a href="https://azure.microsoft.com/en-us/blog/actioning-agentic-ai-5-ways-to-build-with-news-from-microsoft-ignite-2025/" target="_blank" rel="noopener">Ignite 2025 Recap</a></li>
+<li><b>Azure OpenAIは廃止されていない。</b>モデルカタログは「<b>Foundry Models sold by Azure</b>」（Azure課金・Azure SLA・MSサポート。全Azure OpenAIモデル＋xAI/DeepSeek/Cohere/Meta/Mistral等の選抜）と「partners and community」の2区分で、Azure OpenAIモデル群は「Azure OpenAI in Microsoft Foundry models」と表記される。既存リソース（エンドポイント・キー・PTU予約）はそのまま有効。<span class="badge b-verified">検証済</span> <a href="https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure" target="_blank" rel="noopener">Learn: Foundry Models sold by Azure</a></li>
+<li>ポータルは <b>ai.azure.com</b>。「新Foundry」と「Foundry (classic)」の<b>トグル切替の2本立て</b>で、Learnドキュメントも /azure/foundry/（新）と /azure/foundry-classic/（旧）に分離。<b>手順書を書くときはどちらのポータル前提か明示が必要</b>。<span class="badge b-verified">検証済</span></li>
+<li>Ignite 2025では同時に Foundry IQ（ナレッジ基盤）・Entra Agent ID・Foundry Control Plane を発表。Anthropic Claude（現行はOpus/Sonnet/Haiku各系列）もFoundryでGA。<span class="badge b-official">公式</span></li>
+<li>2026年1月のProduct Termsで契約文書上も「Microsoft Foundry Models (includes Azure OpenAI)」に改称、との報告あり。<span class="badge b-unv">未確認</span>（ベンダー報告のみ。一次確認未達）</li>
+</ul>
+
+<h3>4-2. モデルラインナップと価格（Global Standard・100万トークンあたり）</h3>
+<div class="tblwrap"><table>
+<tr><th>モデル</th><th>位置づけ</th><th>入力$</th><th>出力$</th><th>コンテキスト</th><th>リリース</th><th>信頼性</th></tr>
+<tr><td>gpt-5.6-sol</td><td>最上位推論（エージェント・コード）</td><td>5.00（9-11月は4.00に期間限定値引き）</td><td>30.00（同20.00）</td><td>105万</td><td>2026-07</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>gpt-5.6-terra</td><td>バランス型（企業スケール）</td><td>2.00</td><td>12.00</td><td>105万</td><td>2026-07</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>gpt-5.6-luna</td><td>最速・最安（大量・低遅延）</td><td>0.20</td><td>1.20</td><td>105万</td><td>2026-07</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>gpt-5.5</td><td>前世代上位</td><td>5.00</td><td>30.00</td><td>105万</td><td>2026-04</td><td><span class="badge b-vendor">ベンダー</span></td></tr>
+<tr><td>gpt-5.4 / mini / nano</td><td>中位系列</td><td>2.50 / 0.75 / 0.20</td><td>15.00 / 4.50 / 1.25</td><td>105万（mini/nanoは40万）</td><td>2026-03</td><td><span class="badge b-vendor">ベンダー</span></td></tr>
+<tr><td>gpt-5 / mini / nano</td><td>2025世代（2027-02リタイア予定）</td><td>1.25 / 0.25 / 0.05</td><td>10.00 / 2.00 / 0.40</td><td>40万</td><td>2025-08</td><td><span class="badge b-vendor">ベンダー</span></td></tr>
+<tr><td>gpt-4.1 / gpt-4o / 4o-mini</td><td>旧世代（2027-04リタイア予定）</td><td>2.00 / 2.50 / 0.15</td><td>8.00 / 10.00 / 0.60</td><td>—</td><td>2024-25</td><td><span class="badge b-vendor">ベンダー</span></td></tr>
+<tr><td>text-embedding-3-small / 3-large</td><td>埋め込み（RAG用）</td><td>0.02 / 0.13</td><td>—</td><td>—</td><td>—</td><td><span class="badge b-comm">コミュニティ</span></td></tr>
+</table></div>
+<p class="small">Sol/Terra/Lunaは公式ブログ記載の正価 <a href="https://azure.microsoft.com/en-us/blog/gpt-5-6-now-available-in-microsoft-foundry/" target="_blank" rel="noopener">GPT-5.6 now available</a>。それ以外は料金集計サイトの2026年値（OpenAI本家リスト価格と整合）。Azure公式価格ページは動的表示のため、<b>稟議・見積り前に必ず料金計算ツールで再確認</b>。日本円の公式定価表は存在しない（為替連動）。Batchデプロイは50%引き、キャッシュ入力は約1/10。ほかに画像（gpt-image-2）・動画（sora-2）・音声（gpt-realtime系）・オープンウェイト（gpt-oss）・Claude/Grok/DeepSeek等の非OpenAIモデルも同一カタログに並ぶ。</p>
+
+<h3>4-3. Japan East（東日本）で使えるもの <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>Global Standard</b>: gpt-5.6全変種〜gpt-4o、o系、埋め込み3種など主要テキストモデルはほぼ全て利用可（<b>処理は海外リージョンに及ぶ</b>。保存データは日本に留まる）。</li>
+<li><b>APAC Data Zone</b>（2026年7月GA）: 処理をAPAC域内に限定可能。ただし対応モデルは現時点でgpt-5.2 / 5.3-codex / 5.4 / 5.4-mini / 5.6-solに限られる。「APAC域内」であって日本国内限定ではない点が社内説明の要点。</li>
+<li><b>Standard（リージョナル）</b>: japaneastはgpt-4.1-mini・gpt-4o(2024-11-20)・埋め込み3種のみと極めて限定的。</li>
+<li>japaneast不可: リアルタイム音声系、model-router、computer-use-preview。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability" target="_blank" rel="noopener">Region availability（2026-08-21更新）</a></p>
+
+<h3>4-4. デプロイ方式は3系統×3処理範囲の9種 <span class="badge b-official">公式</span></h3>
+<div class="tblwrap"><table>
+<tr><th>課金系統</th><th>Global（処理は任意リージョン）</th><th>Data Zone（US/EU/APAC域内）</th><th>リージョン単一</th></tr>
+<tr><td>標準（従量）</td><td><b>Global Standard</b>（最優先リリース・最安・最大クォータ。まずこれ）</td><td>Data Zone Standard</td><td>Standard（提供保証なし・モデル僅少）</td></tr>
+<tr><td>プロビジョンド（PTU予約）</td><td>Global Provisioned</td><td>Data Zone Provisioned</td><td>Regional Provisioned</td></tr>
+<tr><td>バッチ（50%引き・24h目標）</td><td>Global Batch</td><td>Data Zone Batch</td><td>—</td></tr>
+</table></div>
+<ul>
+<li>公式推奨は「まずGlobal Standard、データ所在要件がある場合のみData Zone/リージョナル」。新モデルはGlobal→Data Zone→単一リージョンの順に展開。</li>
+<li>Azure PolicyでSKU名を指定してデプロイ方式を組織的に禁止するサンプルJSONがLearnに掲載（例: Global系を禁止しData Zoneのみ許可）。ほかにファインチューン評価専用のDeveloperデプロイ（24時間で自動削除・SLAなし）、デプロイ不要で呼べる instant access <span class="badge b-preview">Preview</span> も登場。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types" target="_blank" rel="noopener">Understanding deployment types（2026-08-12更新）</a></p>
+
+<h3>4-5. データの取扱い — 社内説明にそのまま使える公式根拠 <span class="badge b-official">公式</span></h3>
+<div class="note green"><b>✔ 一次URL</b><a href="https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy" target="_blank" rel="noopener">Data, privacy, and security for Foundry Models sold by Azure</a>（2025-10改訂でAzure OpenAI単体からModels sold by Azure全体に適用拡大）</div>
+<ul>
+<li>プロンプト・生成結果・埋め込み・学習データは<b>他顧客に提供されず、OpenAI社からもアクセス不可</b>、許可なく基盤モデルの学習に使われない。モデルはステートレスでプロンプト/完了を保存しない（原文: are NOT available to OpenAI / are NOT used to train）。</li>
+<li>保存データ（Files・vector store・Responses API履歴等）は顧客リソースと同一ジオグラフィにAES-256で保存、顧客がいつでも削除可能。Responses API等のステートフル機能はメッセージ履歴を保存する点だけ留意。</li>
+<li><b>Abuse Monitoring</b>（悪用監視）: 既定はAIによる自動レビュー＋検知時のみサンプル保存・人手レビュー（担当はSAW端末＋JIT承認のMS従業員）。マネージド顧客はLimited Accessフォームで「modified abuse monitoring」を申請すると保存・人手レビューを無効化でき、リソースJSONの <code>"ContentLogging": "false"</code> で確認できる。</li>
+</ul>
+
+<h3>4-6. 閉域化・認証 — 最小セキュア構成の定石 <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>閉域化</b>: VNet＋Private Endpoint（privatelink.openai.azure.com等のプライベートDNS）＋パブリックネットワークアクセス無効化。Entra ID認証にはカスタムサブドメインが必須。<a href="https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/network" target="_blank" rel="noopener">公式手順</a>（現行はFoundry classicポータル前提）。</li>
+<li><b>キーレス認証（2026年の推奨作法）</b>: 2025年8月開始の<b>v1 API</b>で、OpenAI純正SDKのまま <code>base_url="https://&lt;リソース名&gt;.openai.azure.com/openai/v1/"</code> を指定し、api_keyに <code>get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default")</code> を渡すだけ。api-version指定は廃止。必要ロールは「Cognitive Services OpenAI User」。APIキー自体はAzure Policy（ID: 55eff01b-f2bd-4c32-9203-db285f709d30）で組織的に無効化できる。</li>
+<li><b>Web上の旧サンプルに注意</b>: AzureOpenAI()クライアント＋月次api-version方式の記事が大量に残存。新規実装はv1 API形式で読み替える。</li>
+</ul>
+
+<h3>4-7. API・ライフサイクルの現在</h3>
+<ul>
+<li><b>Assistants APIは廃止済み</b>（OpenAI本家2026-08-26終了。Learnにも「The Assistants API is retired」と明記）。移行先はResponses APIベースの<b>Foundry Agents</b>。新規開発はResponses API一択が実務解（Chat Completionsも継続提供・他社モデル互換呼び出しに使用）。<span class="badge b-official">公式</span></li>
+<li><b>直近のリタイアスケジュール（要注意）</b>: gpt-4o(2024-05-13)とo3-mini=2026-10-01、o4-mini=10-16、o1/o3=10-21、whisper/tts=12-15、gpt-5系=2027-02-09、gpt-4.1系=2027-04-14。<b>「バージョン固定」ではなく「リタイア監視＋定期移行」を前提にした運用設計が必須</b>。<a href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule" target="_blank" rel="noopener">Model retirement schedule</a></li>
+<li>コンテンツフィルタは「<b>Guardrails</b>」に改称（設定場所は「Guardrails + controls」）。詳細は<a href="#ch16">第16章</a>。</li>
+</ul>
+<div class="note"><b>💡 学びの要点</b>この1年（2025-09〜2026-09）の変更は「①GPT-5.1→5.6の高速リリース ②Microsoft Foundry改称 ③APAC Data Zone GA ④Assistants API廃止」の4点に集約される。Web記事を読むときは<b>2025年前半以前の記事は名称・API・モデルすべて読み替えが必要</b>と考えてよい。</div>
+</section>
+
+<section class="ch" id="ch5">
+<h2><span class="num">第5章</span>3技術の使い分け — 公式の判断軸</h2>
+<p class="lead">「M365 Copilotで足りない場面でAzure OpenAIを足す」判断は感覚ではなく、Microsoft公式（Cloud Adoption Framework＝CAF、M365拡張性ドキュメント）に明文の判断手順がある。ヒアリング後の技術選定説明にそのまま使える。</p>
+
+<h3>5-1. CAFの決定木 <span class="badge b-official">公式</span></h3>
+<div class="flow">
+<span class="step">Q1: SaaSエージェント（M365 Copilot既製）で機能要件を満たすか?</span><span class="arr">Yes→</span><span class="step">M365 Copilot / 既製エージェントを採用</span>
+</div>
+<div class="flow">
+<span class="arr">No→</span><span class="step">Q2: 低コードで足りるか?</span><span class="arr">Yes→</span><span class="step">Copilot Studio（SaaSの統制内で低コード構築）</span><span class="arr">No→</span><span class="step">Microsoft Foundry（PaaS・モデル/ロジック自由）→ 最後にIaaS</span>
+</div>
+<ul>
+<li>比較の軸: SaaSエージェント=個人生産性・最小カスタマイズ／Copilot Studio=プロセス変革・低コード・SaaSセキュリティ／Foundry=戦略的変革・深い統合とカスタムロジック（モデル選択自由）／GPU&コンテナ=完全制御。</li>
+<li>検証方法まで公式規定: 「<b>1〜2週間のタイムボックスでCopilot Studio低コード版とFoundryプロコード版を並行実験し、低コード版が機能・セキュリティ要件を満たすならそれを採用</b>」。</li>
+<li>ハイブリッド推奨: 「Copilot Studioの低コードUI＋Foundryの高度モデル」がフルプロコードとSaaS標準の中間解（開発期間短縮とカスタマイズ性の両立）。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai-agents/technology-solutions-plan-strategy" target="_blank" rel="noopener">CAF: Technology Plan for AI Agents</a> / <a href="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai-agents/build-secure-process" target="_blank" rel="noopener">CAF: Build agents with Foundry and Copilot Studio</a></p>
+
+<h3>5-2. 宣言型 → カスタムエンジンの移行トリガー（5+1条件） <span class="badge b-official">公式</span></h3>
+<div class="tblwrap"><table>
+<tr><th>カスタムエンジン（=Azure OpenAI/Foundryを足す側）を選ぶ条件</th><th>宣言型（Copilot純正オーケストレーター）で足りる条件</th></tr>
+<tr><td>
+①独自オーケストレーション（複雑ワークフロー・厳密な業務ルール・複数システム統合。公式例:<b>与信審査</b>）<br>
+②自前AIモデル／ドメイン特化・マルチモーダルモデル<br>
+③Teamsチャネル・会議での複数ユーザー協働<br>
+④M365外チャネルでも提供<br>
+⑤プロアクティブ起動（ユーザー操作なしの通知・実行）<br>
+⑥既存社外アシスタントのM365統合
+</td><td>
+・Copilotのオーケストレーション/モデルの範囲内でよい<br>
+・M365のセキュリティ・コンプライアンス基準をそのまま継承したい<br>
+・実装を速くしたい／利用場面がM365アプリ内
+</td></tr>
+</table></div>
+<ul>
+<li><b>宣言型は今もBYOM不可</b>（Copilot純正モデル・オーケストレーター固定）。<span class="badge b-official">公式</span></li>
+<li>コスト分岐: 宣言型=ホスティング費ゼロ（M365 Copilotがホスト）／カスタムエンジン=Foundry・App Service・Bot Service等のAzure費用が別途発生。</li>
+<li>責任分界: 宣言型=M365基準を継承／カスタムエンジン=コンプライアンス・RAI・セキュリティを自組織で担保。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/agents-overview" target="_blank" rel="noopener">Agents for Microsoft 365 Copilot（2026-08-05更新）</a> / <a href="https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/cost-considerations" target="_blank" rel="noopener">Cost considerations</a></p>
+
+<h3>5-3. 実務用の早見表（本調査の整理）</h3>
+<div class="tblwrap"><table>
+<tr><th>ヒアリングで出てくる課題の型</th><th>第一候補</th><th>Azure OpenAIを足すサイン</th></tr>
+<tr><td>メール・資料・会議の個人生産性</td><td>M365 Copilot（既製）＋プロンプトテンプレート整備</td><td>—（足さない）</td></tr>
+<tr><td>社内規程・マニュアルのQ&A</td><td>Copilot Studio＋SharePointナレッジ（権限自動継承）</td><td>精度チューニング要求が強い／ソースがSharePoint外／独自UIが必要（→第8章）</td></tr>
+<tr><td>定型フローへのAI組み込み（要約・分類・下書き）</td><td>AI Builderプロンプト or エージェントフロー</td><td>function calling・構造化出力・画像入力など新しいAPI機能が必要（→第6章）</td></tr>
+<tr><td>帳票からのデータ抽出（不揃い書式）</td><td>Content Understanding / Document Intelligence</td><td>最初からAzure側が主戦場（→第9章）</td></tr>
+<tr><td>大量バッチ処理・複数システム横断・独自アプリ</td><td>Foundry（Responses API＋APIMゲートウェイ）</td><td>最初からAzure側（→第12・16章）</td></tr>
+<tr><td>全社共通チャット（社内ChatGPT）</td><td>まずM365 Copilot Chat無償版の活用度を確認</td><td>ライセンス費 vs 従量費の損益・独自統制要件で判断（→第16章の試算）</td></tr>
+</table></div>
+</section>
+
+<section class="ch" id="ch6">
+<h2><span class="num">第6章</span>Power Platform × Azure OpenAI の接続経路と課金</h2>
+<p class="lead">Power PlatformからAOAIへは4経路。どの経路も「Power Platform側のライセンス」と「Azure側のトークン従量」の二重課金構造で、E3のみでは1本も通れない。</p>
+
+<h3>6-1. 4つの接続経路</h3>
+<div class="tblwrap"><table>
+<tr><th>経路</th><th>できること</th><th>制約</th><th>必要ライセンス</th></tr>
+<tr><td>①公式「Azure OpenAI」コネクタ <span class="badge b-verified">検証済</span></td><td>チャット補完／埋め込み（2種）／On Your Data(RAG)の4操作</td><td><b>function calling不可・画像入力不可</b>。認証はAPIキーのみ（Entra委任不可）。スキーマは2024-02世代。1,000コール/60秒/接続。GCC不可</td><td>Premium（Logic AppsならStandard扱い=コネクタ追加費不要）</td></tr>
+<tr><td>②HTTPアクションでREST直叩き <span class="badge b-verified">検証済</span></td><td>v1 APIの全機能（tools・構造化出力・画像・Whisper等）</td><td>リクエストJSON手組み・応答の2段階解析が必要。キー管理（Key Vault推奨）</td><td>Premium</td></tr>
+<tr><td>③カスタムコネクタ</td><td>任意操作を定義（MS公式サンプルあり: <a href="https://github.com/microsoft/PowerPlatformConnectors/blob/dev/custom-connectors/AzureOpenAIService/README.md" target="_blank" rel="noopener">AzureOpenAIService 9操作</a>）</td><td>定義メンテが必要</td><td>Premium</td></tr>
+<tr><td>④AI Builder「Run a prompt」（旧Create text with GPT）</td><td>プロンプトビルダーで作った生成処理をフロー/アプリから実行。<b>AOAIリソース構築不要の最短経路</b></td><td>モデルは提供されるものから選択（既定GPT-4.1 mini。GPT-5系chat・Claude・Grokも選択可）。BYOMでFoundryの自前デプロイも接続可（GPT-5系非対応）</td><td>Premium＋クレジット（下記）</td></tr>
+</table></div>
+<div class="note red"><b>⚠ E3のみの環境</b>標準コネクタの「Send an HTTP request」系はGraphエンドポイント限定ホワイトリストでAOAIには使えず、<b>E3のみでAOAIに到達する無償経路は存在しない</b>。最低ラインはPower Automate Premium（¥2,248/ユーザー/月）またはProcess（¥22,488/ボット/月。フローに割当てれば実行者のライセンス不問・25万アクション/日）。自動/スケジュールフローは所有者のみPremiumでよいが、インスタントフローは実行者全員に必要という運用ルールも従来どおり。<span class="badge b-verified">検証済</span></div>
+
+<h3>6-2. AI Builderクレジット廃止とCopilot Creditsへの移行 <span class="badge b-official">公式</span></h3>
+<div class="tblwrap"><table>
+<tr><th>時期</th><th>何が起きる</th></tr>
+<tr><td>2025-11-01</td><td>AI Builderアドオンの新規販売終了（End of Sales）。以降の新規購入はCopilot Credits</td></tr>
+<tr><td>2025-11〜</td><td>デュアル通貨期: Power Apps/Automate文脈ではAI Builderクレジット→枯渇時Copilot Creditsの順に消費。Copilot Studio文脈はCopilot Creditsのみ</td></tr>
+<tr><td><b>2026-11-01</b></td><td><b>シードクレジット全削除</b>（PA Premiumの5,000/月、Power Apps Premiumの500/月など。新規・既存問わずEA含む）＋アドオンEnd of Life。<b>換算レートなし・自動変換なし</b></td></tr>
+</table></div>
+<ul>
+<li>Copilot Creditsの購入形態: <b>PAYG $0.01/クレジット</b>（PPACで環境をAzureサブスクリプション課金ポリシーに紐付け）／<b>プリペイド25,000クレジット=月¥29,985</b>（実質約2割安）／年間前払プラン（CCCU）。未使用分の繰越なし。</li>
+<li>超過時の強制措置: プリペイドの125%到達でカスタムエージェント無効化（agent flowは100%で新規実行ブロック）。<b>PAYG併用環境は強制対象外</b>。PPACの「ライセンス&gt;Copilot Studio」で環境別・機能別消費とエージェント単位の月次上限を管理。</li>
+<li>プロンプト実行レート（Copilot Credits）: <b>Basic 0.1／Standard 1.5／Premium 10クレジット per 1Kトークン</b>。その他: コンテンツ処理（文書）8クレジット/頁、OCR 0.1/頁、翻訳1.5/1K文字など。プロンプトの作成・テストは消費なし。</li>
+<li><b>重要な例外</b>: AOAIコネクタ/HTTP直叩きの場合はPower Platform側のクレジット消費なし（AOAIトークン課金のみ）。またBYOM（自前Foundryデプロイのモデル持ち込み）もCopilot Creditsレート対象外で、Azure側に別途課金。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/ai-builder/endofaibcredits" target="_blank" rel="noopener">End of AI Builder credits</a> / <a href="https://learn.microsoft.com/en-us/ai-builder/administer-licensing" target="_blank" rel="noopener">AI Builder licensing</a> / <a href="https://www.microsoft.com/ja-jp/microsoft-365-copilot/pricing/copilot-studio" target="_blank" rel="noopener">Copilot Studio価格（日本）</a></p>
+
+<h3>6-3. ライセンス境界の早見表（2026-11-01以降を前提）</h3>
+<div class="tblwrap"><table>
+<tr><th>保有ライセンス</th><th>①AOAIコネクタ</th><th>②HTTP直叩き</th><th>③カスタムコネクタ</th><th>④AI Builderプロンプト</th><th>備考</th></tr>
+<tr><td>E3のみ</td><td>×</td><td>×</td><td>×</td><td>×（アクション自体がPremium）</td><td>標準コネクタのみ・6,000アクション/日</td></tr>
+<tr><td>E3＋PA Premium</td><td>◯</td><td>◯</td><td>◯</td><td>◯＋Copilot Credits購入が実質必須</td><td>40kアクション/日/ユーザー。AOAIトークン費は別途Azure課金</td></tr>
+<tr><td>E3＋M365 Copilot</td><td>×</td><td>×</td><td>×</td><td><b>Copilot Studioエージェント文脈ならNo charge</b></td><td>M365 CopilotはPower Automate単体のクラウドフローに何の権利も与えない（公式明記）。No chargeのagent flowは「エージェントが呼び出したとき」トリガー限定</td></tr>
+</table></div>
+<div class="note"><b>💡 既存知見との接続</b>「フローNo chargeは『エージェントが呼び出したとき』トリガー限定」という現職で確定させた事実は2026年9月時点も有効で、レートは「agent flow actions 13クレジット/100アクション→M365 CopilotユーザーNo charge」と明文化されている。現職で作ったゼロコスト設計パターン（SPリスト統一・自律起動禁止・キュー疎結合）はこの案件でもそのまま使える。</div>
+</section>
+
+<section class="ch" id="ch7">
+<h2><span class="num">第7章</span>Copilot Studio の現在 — Copilot Credits・ハーネス・BYOM</h2>
+<p class="lead">Copilot Studioは既知の領域だが、2025年9月〜2026年6月で課金単位・実行基盤・モデル選択が大きく動いた。差分だけを凝縮する。</p>
+
+<h3>7-1. 課金: Copilot Creditsへの統一 <span class="badge b-verified">検証済</span></h3>
+<ul>
+<li>2025年9月1日、共通通貨が「メッセージ」から「<b>Copilot Credits</b>」へ改称（パック数量・レート変更なし）。パック=25,000クレジット/月$200（¥29,985）・テナント全体プール、PAYG=$0.01/クレジット、年間前払（CCCU。Microsoft対象製品横断で消費可能）の3系統。</li>
+<li>Copilot CreditsはCopilot Studio専用から<b>複数製品共通の消費単位へ拡大中</b>（Work IQ APIのCopilot Credits課金は公式確定。Cowork/Fabric等への全面展開はベンダー報道段階 <span class="badge b-unv">未確認</span>）。</li>
+</ul>
+<h4>標準ハーネスの消費レート表（2026-08-03更新） <span class="badge b-verified">検証済</span></h4>
+<div class="tblwrap"><table>
+<tr><th>機能</th><th>消費</th><th>M365 Copilotユーザー</th></tr>
+<tr><td>クラシック応答</td><td>1</td><td rowspan="7"><b>すべてNo charge</b><br><span class="small">条件: B2E利用・M365 Copilot USLの認証済みIDで動作・fair use制限あり。<br>例外①: agent flowのNo chargeは「When an agent calls the flow」トリガーのみ<br>例外②: Computer-Using Agent（CUA）は対象外</span></td></tr>
+<tr><td>生成応答</td><td>2</td></tr>
+<tr><td>エージェントアクション</td><td>5</td></tr>
+<tr><td>テナントグラフグラウンディング</td><td>10</td></tr>
+<tr><td>エージェントフロー</td><td>13／100アクション</td></tr>
+<tr><td>AIツール（テキスト・生成AI）</td><td>basic 1／standard 15／premium 100（10応答あたり）</td></tr>
+<tr><td>コンテンツ処理</td><td>8／頁</td></tr>
+</table></div>
+<ul>
+<li>推論（reasoning）モデル使用時は「機能レート＋premium AIツール（10クレジット/1Kトークン）」の二重メーター。</li>
+<li><b>テナントグラフグラウンディング（10クレジット）の前提</b>: テナント内に最低1つのM365 Copilotライセンス＋セマンティックインデックス構成。非保有ユーザー向けに有効化すると10クレジット/メッセージ課金——ライセンスが一部部門のみの会社で無償Chatユーザーにエージェントを配る際のコスト設計に直結。</li>
+<li>無償のCopilot Chatユーザーも「指示のみ／公開Webグラウンディングのエージェント」は追加費用なしで利用可。SharePoint・コネクタ等のテナントデータ参照時のみ従量課金——「全員有償化 vs 無償Chat＋従量」の設計判断の核。<span class="badge b-official">公式</span></li>
+</ul>
+
+<h3>7-2. 3ハーネス構成への再編（2026年6月） <span class="badge b-official">公式</span></h3>
+<div class="tblwrap"><table>
+<tr><th>ハーネス</th><th>位置づけ</th><th>特徴</th></tr>
+<tr><td>GitHub Copilotハーネス（新）</td><td>推論重視・多段階業務プロセス</td><td>Word/Excel/PPT/PDFのファイル生成編集、Skills（Markdown再利用指示）、memory、サンドボックス実行。Foundry IQ接続 <span class="badge b-preview">Preview</span>。課金は別ページ（billing-credit-overview）</td></tr>
+<tr><td>標準ハーネス</td><td>従来のトピック/ルールベース＋エージェントフロー</td><td>上記レート表の対象。既存資産はここ</td></tr>
+<tr><td>Copilot chatハーネス</td><td>M365 Copilot Chat拡張用</td><td>従量またはM365 Copilotライセンス内包</td></tr>
+</table></div>
+<ul>
+<li>2026年6月に新オーケストレーター（推論→行動→観察のAgentic Loop）・新UI・新Workflow Designerへ刷新。コミュニティ整理では「性能20%向上/トークン消費50%削減、<b>既存Classicエージェントの移行パスなし</b>（新旧並行稼働）」とされ、プロジェクト開始時にどちらで作るか判断が必須。<span class="badge b-comm">コミュニティ</span> <a href="https://qiita.com/tomoyasasaki1204/items/15376dd36069e85c1d02" target="_blank" rel="noopener">Qiita総まとめ</a></li>
+<li>2026年の主要GA: Computer use（5月GA。<b>No charge対象外</b>）、エージェント評価（3月GA）、VS Code拡張（1月GA）、A2Aプロトコル（4月GA）。2026年7月から全新規エージェントに<b>Entra Agent IDを自動付与（オプトアウト廃止）</b>——コネクタ権限・条件付きアクセス・DLPをエージェント単位に適用。</li>
+</ul>
+
+<h3>7-3. エージェントの「頭脳」も選択制に</h3>
+<ul>
+<li>主要AIモデルの選択: GPT-5 Chat（2025-11 GA）→Claude Sonnet 4.5/4.6・Opus（2026-03 GA）→<b>Claude Sonnet 5 / GPT-5.5 Chat（2026-06 GA）</b>。Mistral等は実験的。オーケストレーション既定はGPT-4o退役後、GPT-4.1系→選択制へ。</li>
+<li><b>BYOM（プロンプトへのモデル持ち込み）</b>: Foundryカタログ1,800以上のモデルを接続可（プレビュー表記なし）。要件: chat completionタイプのみ・エンドポイントは<code>/chat/completions</code>終端必須（Responses APIは「Resource not found」で失敗）・<b>GPT-5ファミリー以降は非対応</b>と公式明記。DLPは「Azure AI Foundry」コネクタとして制御。モデル推論費はAzure側課金。<span class="badge b-official">公式</span> <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/bring-your-own-model-prompts" target="_blank" rel="noopener">Bring your own model</a></li>
+</ul>
+
+<h3>7-4. Foundryとの相互接続（マルチエージェント）</h3>
+<div class="tblwrap"><table>
+<tr><th>方向</th><th>方式</th><th>状態</th><th>要点</th></tr>
+<tr><td>Copilot Studio → Foundry</td><td>[Add an agent]&gt;[Connect to an external agent]&gt;[Microsoft Foundry]</td><td><span class="badge b-preview">Preview</span></td><td>新Foundryポータル作成エージェントのみ（旧は404）。事前にActivityプロトコル有効化が必須（REST/Python SDKのみ・ポータルUI非対応。未有効化は実行時400）。委譲判断はDescriptionの質が左右</td></tr>
+<tr><td>Foundry → M365 Copilot/Teams</td><td>Foundryエージェントをカスタムエンジンエージェントとして発行</td><td>公式ルート化</td><td>Azure側に全ロジックを置く逆方向統合。統制はAgent 365（2026-05 GA、$15/人月またはE7内包）＋Entra Agent ID</td></tr>
+<tr><td>ナレッジ接続</td><td>Azure AI Searchナレッジ（GA）／Foundry IQ接続（新ハーネス <span class="badge b-preview">Preview</span>）</td><td>—</td><td>詳細は第8章</td></tr>
+</table></div>
+<ul>
+<li>Copilot Tuning: 旧Agent Builderテンプレート方式は2026-08-20停止、Copilot Studio上のスキルベース新方式へ移行中（2026-09 Public Preview→12月GA予定）。<span class="badge b-media">報道</span>（MC1454393。自テナントのメッセージセンターで原文確認推奨）</li>
+<li>M365 Copilot無償/有償の現在: 無償Copilot Chat=Web推論＋アップロードファイルのみ／有償$30=業務データ横断推論・Researcher/Analyst・Copilot Studio内包・SharePoint Advanced Management等。「2,000席未満でM365 Copilot (Basic)表記が始まる」等の無償枠拡大情報は<span class="badge b-unv">未確認</span>。</li>
+</ul>
+</section>
+
+<section class="ch" id="ch8">
+<h2><span class="num">第8章</span>社内文書RAGの実装方式（On Your Data廃止後の地図）</h2>
+<p class="lead">この章が今回の調査で最も「常識が変わった」領域。2025年までの定番「Azure OpenAI On Your Data」は廃止確定で、2026年9月時点の新規構築は別の3択になっている。</p>
+
+<h3>8-1. 最重要事実: On Your Data は2026年10月14日廃止 <span class="badge b-verified">検証済</span></h3>
+<ul>
+<li>Learnに「Azure OpenAI On Your Data is deprecated and approaching retirement. The service will be retired on <b>October 14, 2026</b>」と明記。対応モデルもGPT-4o系に凍結済み。<a href="https://learn.microsoft.com/en-us/azure/foundry-classic/openai/concepts/use-your-data" target="_blank" rel="noopener">Using your data (classic)</a></li>
+<li>公式後継は <b>Foundry Agent Service ＋ Foundry IQ</b>（Azure AI Searchのagentic retrieval基盤）。</li>
+<li>学習上の位置づけ: On Your Dataの構造（Ingest→Develop→Inference、チャンク既定1,024トークン、ハイブリッド検索、RBAC設計）はFoundry IQでも通用する基礎知識なので「教材として理解し、新規本番では使わない」。</li>
+</ul>
+
+<h3>8-2. 2026年9月時点の方式比較（5方式）</h3>
+<div class="tblwrap"><table>
+<tr><th>方式</th><th>状態</th><th>権限制御</th><th>コスト構造</th><th>向く場面</th></tr>
+<tr><td>①Copilot Studio＋SharePointナレッジ</td><td>GA</td><td><b>サインインユーザー本人の権限でクエリ時連合検索（設計ゼロで自動トリミング）</b>。秘密度ラベル尊重。サービスアカウント代理不可</td><td>Copilot Credits（M365 CopilotユーザーはNo charge枠）。<b>Azure固定費ゼロ</b></td><td>ソースがSharePoint中心・Teams配布で完結・監査説明を軽くしたい。<b>Microsoft自身が「SharePoint RAG本番はまずCopilot Studio検討」と公式明記</b></td></tr>
+<tr><td>②自前AI Searchインデックス＋Chat Completions/独自アプリ</td><td>GA</td><td>group_idsフィルタ（従来）or EntraネイティブACL <span class="badge b-preview">Preview</span></td><td>AI Search Basic約$97/月〜＋トークン従量</td><td>チャンク・検索式・リランクを自分で制御して精度を詰める／SharePoint外ソース／独自UI</td></tr>
+<tr><td>③Foundry IQ ナレッジベース</td><td>一部GA（REST 2026-04-01）＋Preview混在</td><td>ACL同期・Purviewラベル尊重・呼び出しユーザーのEntra IDで実行</td><td>AI Search＋agentic retrievalトークン（<b>月間最初の50Mトークン無料</b>）</td><td><b>新規本番構築の本命</b>。複数エージェントで共有するナレッジ基盤。agentic retrievalで従来型比約36%高品質（MS公表値）</td></tr>
+<tr><td>④リモートSharePointナレッジソース（Copilot Retrieval API）</td><td><span class="badge b-preview">Preview</span>（2026-08-01-preview）</td><td><b>SharePoint権限＋秘密度ラベルをそのまま強制</b>（ユーザートークンを渡す）</td><td><b>インデックス費ゼロ</b>（M365/Copilotライセンス経由）</td><td>M365 Copilotライセンス保有組織でSharePoint文書をインデックスレスにRAG化。データ複製なしで監査説明が容易</td></tr>
+<tr><td>⑤Foundry Agent Service File Search</td><td>GA</td><td><b>権限トリミングなし（全利用者が同一ベクトルストア共有）</b></td><td>ベクトルストレージ日次課金（1GB無料、約$0.1/GB/日）＋トークン</td><td>特定文書の簡易検証・個人PoC。全社公開文書のみに限定するなら簡便</td></tr>
+</table></div>
+<p class="src">主要出典: <a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq" target="_blank" rel="noopener">What is Foundry IQ</a> / <a href="https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-sharepoint-remote" target="_blank" rel="noopener">SharePoint (Remote) Knowledge Source</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/knowledge-add-sharepoint" target="_blank" rel="noopener">Copilot Studio SharePointナレッジ</a> / <a href="https://learn.microsoft.com/en-us/azure/search/search-how-to-index-sharepoint-online" target="_blank" rel="noopener">SharePointインデクサー（Preview・本番非推奨のまま）</a></p>
+
+<h3>8-3. セキュリティトリミング（権限制御）の3方式</h3>
+<div class="tblwrap"><table>
+<tr><th>方式</th><th>仕組み</th><th>強制ポイント</th><th>弱点</th></tr>
+<tr><td>①group_idsフィールド＋filter（古典）</td><td>インデックスに許可EntraグループID列を持たせ、アプリがGraphでユーザーの所属を取得し <code>filter="group_ids/any(...)"</code> を付与</td><td><b>アプリ層</b></td><td>filterの渡し忘れ・改ざんに対しサービス側の防御なし。グループ変更反映はキャッシュ依存。対応メンテが運用負担</td></tr>
+<tr><td>②EntraネイティブACL/RBAC（2025-05〜） <span class="badge b-preview">Preview</span></td><td>インデクサーが文書ACLを同期し、クエリ時に <code>x-ms-query-source-authorization</code> ヘッダーのユーザートークンをAI Search側が検証して自動トリム。トークン省略時はACL保護コンテンツを返さないフェイルセーフ</td><td><b>サービス層</b></td><td>プレビュー要素が残る。SharePointグループ内のネストEntraグループは展開されない。ACL反映はインデクサー実行のタイムラグ</td></tr>
+<tr><td>③クエリ時権限継承（Copilot Studio SharePointナレッジ／リモートSharePoint）</td><td>データを複製せず、実行時にユーザー本人の権限で検索</td><td><b>ソース側（SharePoint）</b></td><td>チューニング余地が小さい（Copilot Studio）／Preview制約（リモート方式: 200req/ユーザー/時・25件上限・表や画像非対応）</td></tr>
+</table></div>
+<div class="note red"><b>⚠ 実被害の報道</b>権限トリミング欠落のRAGが「評価テストは全部通ったのにユーザーが開けないはずのファイル内容を回答した」事例が報道されている（VentureBeat 2025-12）。<b>PoC段階から権限モデルを決めてから文書を投入する</b>（最初は全社公開文書のみに限定する等）のが定石。<span class="badge b-media">報道</span></div>
+
+<h3>8-4. コスト感（小規模PoC: 文書1,000件・利用者50名） <span class="badge b-fixed">訂正済</span></h3>
+<div class="tblwrap"><table>
+<tr><th>構成要素</th><th>月額目安</th><th>備考</th></tr>
+<tr><td>Azure AI Search Basic</td><td>約$97 ≒ ¥1.5万（東日本実測¥14,515/月・2025-03時点）</td><td><b>支配的コスト</b>。セマンティック/ベクトル検索はBasic以上必須（Freeでは進めない）。時間課金のため検証中断時は削除が定石</td></tr>
+<tr><td>Blob 5GB</td><td>約¥150</td><td>—</td></tr>
+<tr><td>埋め込み（初回全量1,000万トークン）</td><td>約¥30（一時費）</td><td>text-embedding-3-small $0.02/1M</td></tr>
+<tr><td>LLM（月1,000クエリ・GPT-4o-mini級）</td><td>約¥150</td><td>トークン費はAI Search固定費より1桁以上小さいのが通例</td></tr>
+<tr><td>セマンティックランカー</td><td>月1,000リクエストまで無料</td><td>超過単価は公式ページがプレースホルダ表示のため<b>要・料金計算ツール確認</b> <span class="badge b-unv">未確認</span></td></tr>
+<tr><td><b>合計（標準構成）</b></td><td><b>約¥1.7〜1.8万/月</b>（閉域化＋約¥2.4万）</td><td>机上試算。Foundry IQならAI Search Free＋agentic retrieval 50Mトークン無料枠で「ほぼ¥0開始」が公式に可能（サーバーレス <span class="badge b-preview">Preview</span> は2026-09-13課金開始）</td></tr>
+</table></div>
+<p class="small"><span class="badge b-fixed">訂正済</span> AI SearchのSKU別単価は検証エージェントがRetail Prices API（東日本）で実測: Basic $97.1／S1 $324.1／S2 $1,295.0／S3 $2,593.0/月は元記事どおりだが、<b>L1は約$2,802/月（元記事の$519は誤り）</b>、L2は約$5,604/月。ストレージ上限はBasic 15GB／S1 160GB。</p>
+
+<h3>8-5. Copilot Studio vs Azure RAG の判断手順（実務向け整理）</h3>
+<ol>
+<li>文書の所在を確認（SharePoint比率が高ければ①④が有利）。</li>
+<li>権限モデルの複雑さを確認（複雑なほどクエリ時権限継承方式が有利。ACL同期設計が不要）。</li>
+<li>精度要件を確認（FAQレベル=Copilot Studio／規程横断・表数値の厳密回答=Azure側でチャンク・検索チューニング）。</li>
+<li>コスト構造を比較（Copilot Studio=利用量比例・固定費ゼロ／Azure=固定費＋従量で利用者数に比例しない）。</li>
+<li>PoCは両建てで同一質問セットの正答率を比較（CAFの1〜2週間タイムボックス実験と同じ発想）。</li>
+</ol>
+<div class="note"><b>💡 チューニングの基礎値（On Your Data由来・Foundry IQでも通用する考え方）</b>チャンク既定1,024トークン。「わからない」が多発→256/512に縮小、引用の詳細欠け→1,536に拡大（変更は再取り込み必要なので、まず実行時パラメータ=取得ドキュメント数既定5・厳密度既定3を先に調整）。日本語はセマンティック検索の推奨言語。埋め込み＋セマンティック両方あればhybrid+semanticが既定。</div>
+</section>
+
+<section class="ch" id="ch9">
+<h2><span class="num">第9章</span>帳票AI-OCR・構造化抽出（リース業務の本丸）</h2>
+<p class="lead">リース会社の書類（見積書・注文書・物件借受証・契約書・満了通知）は取引先ごとにフォーマットが不揃い——まさに「LLM型抽出」が従来型OCR・RPAに勝つ領域で、業界の重点投資が実証済み（三菱HCキャピタル年1.2万時間削減見込み）。ヒアリングで最も案件化しやすいテーマ。</p>
+
+<h3>9-1. 技術選択肢の全体地図（2025年11月に再編）</h3>
+<div class="tblwrap"><table>
+<tr><th>選択肢</th><th>方式</th><th>状態</th><th>信頼度スコア/出典</th><th>日本語</th><th>Microsoft公式の推奨場面</th></tr>
+<tr><td>Azure AI Document Intelligence（DI）v4.0</td><td>学習型（サンプル5枚からラベル付け学習）。カスタムテンプレート/ニューラル＋分類モデル＋prebuilt</td><td>GA（API 2024-11-30）</td><td>あり（表/行/セル単位）</td><td>◯ 印刷・手書きとも対応。<b>ただしprebuilt-contractは英語のみ</b></td><td>レイアウトが定型的な帳票／オンプレ要件（DIコンテナが唯一の選択肢）</td></tr>
+<tr><td><b>Azure Content Understanding（CU）</b></td><td>LLM型（スキーマ定義だけのゼロショット。生成モデルは自前FoundryデプロイをBYO・GPT-5.2推奨）</td><td><b>GA（2025-11 Ignite、API 2025-11-01）・Japan East対応</b></td><td>あり（全フィールドに信頼度＋出典グラウンディング）</td><td>◯</td><td><b>取引先ごとにフォーマット不揃いの非定型・準定型帳票（第一推奨）</b>／日本語契約書</td></tr>
+<tr><td>Azure OpenAI直（GPT Vision＋Structured Outputs）</td><td>自前実装（JSONスキーマstrict強制）</td><td>GA（v1 API対応）</td><td><b>なし（公式比較表でも明記）</b></td><td>◯</td><td>読解・推論が必要な抽出（導出項目等）。監査性が要る業務ではDI/CU併用か突合検証の自前実装が必須</td></tr>
+<tr><td>AI Builderドキュメント処理</td><td>Power Platform内の学習型（ラベル付けUI）</td><td>GA</td><td>あり</td><td>◯</td><td>Power Platform統制内で最速PoC。大量処理はAzure直課金へ移行が定石</td></tr>
+</table></div>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/choosing-right-ai-tool" target="_blank" rel="noopener">Choose the right Azure AI tool for document processing（公式使い分けガイド）</a> / <a href="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new" target="_blank" rel="noopener">What's new in Content Understanding</a></p>
+
+<h3>9-2. 料金（東日本・Retail Prices API実測 2026-09-02） <span class="badge b-official">公式</span></h3>
+<div class="tblwrap"><table>
+<tr><th>サービス</th><th>単価</th><th>備考</th></tr>
+<tr><td>DI Read（OCRのみ）</td><td>¥238.98／1,000頁</td><td>100万頁超は¥95.59</td></tr>
+<tr><td>DI prebuilt（請求書等）</td><td>¥1,593.20／1,000頁（≒¥1.6/頁）</td><td>prebuilt-invoiceは日本語・JPY対応</td></tr>
+<tr><td>DI カスタム抽出</td><td>¥4,779.60／1,000頁（≒<b>¥4.8/頁</b>）</td><td>学習は¥477.96/時（ニューラル月10時間まで無料）。月2万頁ならコミットメント階層で約1割引。無料枠F0=月500頁（PDFは先頭2頁のみ）</td></tr>
+<tr><td>DI 分類</td><td>¥477.96／1,000頁</td><td>書類種別判定→抽出モデルへルーティング</td></tr>
+<tr><td>CU</td><td>コンテンツ抽出（頁単価）＋コンテキスト化（標準$1/1K頁・高度$3/1K頁）＋<b>LLMトークン（自前Foundryデプロイに課金）</b></td><td>公式試算例: prebuilt-invoiceで10頁≒$0.084（<b>1頁約1.3円</b>、GPT-5.2）。信頼度+出典を有効化するとトークン約2倍</td></tr>
+<tr><td>AI Builderドキュメント処理</td><td>8 Copilotクレジット/頁</td><td>学習・テストは無料。頁単価換算でDI直より高くなりやすく、月数千頁超はAzure直へ切替が定石</td></tr>
+</table></div>
+
+<h3>9-3. リース業界の先行事例（この領域の説得材料）</h3>
+<div class="tblwrap"><table>
+<tr><th>事例</th><th>内容</th><th>示唆</th></tr>
+<tr><td>三菱HCキャピタル × LayerX「Ai Workforce」（2025-06） <span class="badge b-official">公式</span></td><td>サプライヤーごとに様式・値引き表記が異なる年間数万件の見積書→明細抽出・物品分類・コード付与→リース資産登録を自動化。正答率80%以上、処理時間半分以下、<b>年1.2万時間削減見込み</b>。従来のRPA+OCRでは成果が出なかった領域</td><td>「不揃い帳票はLLM型で解く」の業界実証。内製提案（CU/DI構成）のベンチマーク・説得材料にそのまま使える</td></tr>
+<tr><td>あずさ監査法人「KLAS」（2023発表・2025-05 TISが生成AI拡充） <span class="badge b-official">公式</span></td><td>リース契約書・不動産賃貸借契約書をAI-OCR（TIS Paperoid）で全文テキスト化→生成AIが支払管理情報・会計情報を自動抽出。新リース会計基準（2027-04適用）対応ツール</td><td>契約書構造化は業務効率化だけでなく<b>2027年新基準対応・監査対応の期限付きテーマ</b>。抽出スキーマは会計側（リース期間・支払スケジュール・オプション）と共同設計するのが要点</td></tr>
+<tr><td>PwC Japan監査法人（2024-09） <span class="badge b-official">公式</span></td><td>新基準の「リースの識別」（契約書のリース該当性判定）に生成AIを活用開始</td><td>監査法人業界で契約書×生成AIが標準手法化</td></tr>
+<tr><td>リコーリース × DX Suite（2020） <span class="badge b-vendor">ベンダー</span></td><td>従来型AI-OCRでリース契約書読取（枠いっぱいの印字が読めた点が採用理由）。同社は2018年に与信判断AI（業界初）も稼働</td><td>従来型世代の事例。現在はLLM型へ世代交代が進む</td></tr>
+</table></div>
+<div class="note"><b>⚠ 精度の実測が必須</b>コミュニティ検証では手書き帳票OCRで同価格帯モデル間に53ポイントの精度差が出た報告があり（Qiita 2026-07）、「モデル価格帯と精度は比例しない」。<b>自社の実帳票サンプル（印字/手書き/表の有無別）で評価セットを作って実測するのがPoCの最初の作業</b>。<span class="badge b-comm">コミュニティ</span></div>
+<p>具体的な実装手順（DIカスタムニューラル／CUゼロショット／Structured Outputs／AI Builder の4例）は<a href="#ch12">第12章 実践例カタログ</a>のE-1〜E-4に収録。</p>
+</section>
+
+<section class="ch" id="ch10">
+<h2><span class="num">第10章</span>リース業界の業務ドメインと2026-27年の環境</h2>
+<p class="lead">空調業界からの転換で最も新規性が高い領域。「書類が多い・取引先ごとに不揃い・全国の市町村に申告・満了管理が急所・2027年に会計基準の激変」——この5点を押さえると、ヒアリングで出てくる話の背景が読める。</p>
+
+<h3>10-1. リース契約の標準フローと発生書類 <span class="badge b-verified">検証済</span></h3>
+<div class="flow">
+<span class="step">①見積・申込</span><span class="arr">→</span>
+<span class="step">②与信審査</span><span class="arr">→</span>
+<span class="step">③リース契約書締結</span><span class="arr">→</span>
+<span class="step">④サプライヤーへ注文書発行</span><span class="arr">→</span>
+<span class="step">⑤納品（借手指定場所へ直接）</span><span class="arr">→</span>
+<span class="step">⑥検収・物件借受証交付＝リース開始</span><span class="arr">→</span>
+<span class="step">⑦物件代金支払</span><span class="arr">→</span>
+<span class="step">⑧期中管理</span><span class="arr">→</span>
+<span class="step">⑨満了処理</span>
+</div>
+<div class="tblwrap"><table>
+<tr><th>工程</th><th>業務の中身</th><th>発生する書類・データ</th></tr>
+<tr><td>①見積・申込</td><td>物件明細をもとにリース料試算</td><td>見積書（サプライヤー発行・様式不揃い）・リース申込書</td></tr>
+<tr><td>②与信審査</td><td>5〜7年の長期回収を前提にした支払能力評価（決算書・業歴・信用情報・返済履歴）<span class="badge b-unv">未確認</span>（審査内訳の詳細は公開情報が限定的）</td><td>会社経歴書・決算書・信用情報照会結果</td></tr>
+<tr><td>③④契約・発注</td><td>相互調印→リース会社が売主へ注文書発行（売買契約）</td><td>リース契約書・注文書/注文請書</td></tr>
+<tr><td>⑤⑥納品・検収</td><td>借手が品質検査し「物件借受証」を交付。<b>借受証記載の借受日=リース開始</b></td><td>納品書・物件借受証（検収書）</td></tr>
+<tr><td>⑧期中管理</td><td><b>物件所有権はリース会社</b>のため、償却資産税の申告納付（毎年1/1時点の所有者=原則リース会社が<b>全国の市町村へ大量申告</b>）・動産総合保険の付保管理・物件処分。<b>システム・データ量の観点で最重量級の定型事務</b></td><td>償却資産申告書・保険関連・物件台帳</td></tr>
+<tr><td>⑨満了処理</td><td>満了2〜3カ月前に通知→借手が再リース（継続）か返還かを選択。中途解約は原則不可（フルペイアウト）</td><td>満了通知・再リース契約書・返還指示書・売却/廃棄書類</td></tr>
+</table></div>
+<p class="small"><span class="badge b-fixed">訂正済</span> 減価償却について: 2008年4月以後契約の<b>所有権移転外ファイナンス・リースは税務上売買扱いで、リース資産の減価償却は借手がリース期間定額法で行う</b>（国税庁タックスアンサーNo.5704）。会計上も貸手はファイナンス・リースを償却せずリース債権・リース投資資産として処理する。貸手が償却するのはオペレーティング・リース等の自社賃貸資産——「償却計算もすべてリース会社の事務」という初期調査の記述は誤りだったため訂正。</p>
+<p class="src">出典: <a href="https://www.tokyocentury.co.jp/jp/business/service/knowledge/flow.html" target="_blank" rel="noopener">東京センチュリー: リース契約の流れ</a> / <a href="https://www.leasing.or.jp/information/joukou.html" target="_blank" rel="noopener">リース事業協会: 契約書の主な条項</a> / <a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/hojin/5704.htm" target="_blank" rel="noopener">国税庁 No.5704</a></p>
+
+<h3>10-2. 新リース会計基準（2027年4月）— 業界最大の時間軸イベント <span class="badge b-verified">検証済</span></h3>
+<ul>
+<li><b>企業会計基準第34号「リースに関する会計基準」・適用指針第33号</b>。2024年9月13日ASBJ公表、<b>2027年4月1日以後開始する連結会計年度・事業年度から強制適用</b>（2025年4月〜早期適用可）。IFRS16号との整合。</li>
+<li><b>借手</b>: ファイナンス/オペレーティング区分廃止、<b>全リース原則オンバランス化</b>（使用権資産＋リース負債）。リースの定義も変わり、レンタル・不動産賃借等もリースに該当し得る。適用対象は上場企業・会計監査人設置会社等。</li>
+<li><b>貸手（リース会社）</b>: 区分は維持するが、収益認識の「第2法」廃止・注記大幅拡充（リース債権/投資資産の内訳、5年以内の年別回収予定額等）→<b>基幹システムの収益計上ロジック変更＋注記集計機能の追加が必要</b>。<span class="badge b-vendor">ベンダー</span>（EY解説）</li>
+<li><b>税務は従来どおり</b>のため税会不一致（オペレーティング・リースの申告調整・税効果）が発生→借手の「会計と税務の二重管理」がシステム需要の一因。<span class="badge b-official">公式</span>（リース事業協会解説PDF）</li>
+<li><b>ビジネス面</b>: 借手オンバランス化で「オフバランス効果」という営業訴求点が消失する一方、事務アウトソース効果・資金繰り平準化の価値は不変（業界の公式見解）。<b>顧客問い合わせ増を商機化する動き</b>が顕著——SMFLは新基準対応SaaS「assetforceリース会計パッケージ」を2025年10月発売（AI-OCR読取・リース期間見積りAI搭載）、三菱HCキャピタルは「リース会計情報提供ダイヤル」専用窓口を運営。</li>
+<li>2026年は「システム選定・実装の年」（適用期首の比較情報対応を考えると実質準備期限は2026年度中）。<span class="badge b-vendor">ベンダー</span></li>
+</ul>
+
+<h3>10-3. 業界の規模・プレイヤー・生成AI動向</h3>
+<ul>
+<li>2024年度リース取扱高は<b>5兆847億円（前年度比9.8%増・3年連続増）</b>。情報通信機器18.9%増などDX投資が牽引。<span class="badge b-official">公式</span>（リース事業協会統計）</li>
+<li>大手5社: 三菱HCキャピタル／オリックス（多角化金融）／三井住友ファイナンス&リース（SMFL）／東京センチュリー／芙蓉総合リース。準大手にNTT・TCリース、JA三井リース等。三菱HCキャピタルは2026年3月期純利益1,622億円で4期連続最高益。<span class="badge b-official">公式</span></li>
+</ul>
+<div class="tblwrap"><table>
+<tr><th>会社</th><th>生成AI・DXの公表施策</th><th>信頼性</th></tr>
+<tr><td>三菱HCキャピタル</td><td><b>Azure OpenAI×日立Generative AIセンターで全社生成AI</b>（2024-03本格運用、2,200名、営業事務・審査・与信関連・ヘルプデスク等）。<b>LayerX Ai Workforceでリース資産登録自動化</b>（2025-06、年1.2万時間削減見込み）</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>SMFL</td><td>DX戦略「drive DX 2030」（2024-10）。内製生成AI「SakAI」（2024-12初公開）・AI-OCR財務情報入力を内製。情報誌×社内エバンジェリストの定着施策。assetforceリース会計パッケージ（2025-10）。基幹補完に電通総研「Lamp」導入（2025-11、外貨建て契約）</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>東京センチュリー</td><td>DX戦略4本柱に「<b>レガシーシステムが引き起こす2025年の崖対策</b>」を公式明記。生成AIコンテスト「TC AI Challenge Cup」（2026-02、社長参加）。戦略=①セキュリティルール整備②スモールスタート→全社展開③挑戦文化</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>オリックスグループ</td><td>オリックス銀行が社内生成AI「ORION」（Amazon Bedrock、2024-11）・AIファースト戦略。本体は人材配置AI予測モデル（2025-11）。<b>グループ統一基盤の公表はなく事業会社ごとに展開</b>（銀行はAWS系）</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>芙蓉総合リース</td><td>DX戦略を中計「Fuyo Shared Value 2026」の柱に。AI建築図面電子化サービス（梓総合研究所と提携）。社内はキーエンスRPA導入</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>NTT・TCリース</td><td>GPU基盤Private AIのサブスク提供（2025-12、NTTデータ先端技術・Nutanixと共同）——リースのファイナンス機能をAI基盤に応用</td><td><span class="badge b-official">公式</span></td></tr>
+<tr><td>JA三井リース</td><td>SmartDBで申請業務一本化（2022、「デジタルの民主化」）。生成AI/基幹刷新PJの人材募集あり（求人情報ベース <span class="badge b-unv">未確認</span>）</td><td><span class="badge b-vendor">ベンダー</span></td></tr>
+</table></div>
+
+<h3>10-4. 情シス・事務部門の構造課題（公開情報からの裏付け）</h3>
+<ul>
+<li><b>満了管理がシステム化の急所</b>: いすゞリーシングサービスは満了処理がExcel分散管理で破綻状態（期別・担当者別にファイル分散、常時10ウィンドウ、破損日常茶飯事）→電通総研とスクラッチ開発した「DAISY」（2023年夏稼働）で年約1万時間削減、満了台数2万→3万台超でも人員据え置き。<span class="badge b-vendor">ベンダー</span></li>
+<li><b>基幹システムの硬直性</b>: 最大手SMFLでも基幹本体で外貨建て契約に対応しきれずパッケージ補完。リース基幹は自社開発が多く勘定系に近い硬さ。</li>
+<li><b>紙・電子の併存</b>: リース契約の電子契約化は2025年に中堅（第四北越リース・シャープファイナンス）まで拡大中——裏返せば紙運用がまだ広く残存。事務現場は複数システムのタブを開いた手動転記、取引先ごとに異なる伝票が常態（業態が近い建設資材リースの構造課題として報告）。<span class="badge b-comm">コミュニティ</span></li>
+</ul>
+<div class="note green"><b>✔ ヒアリングの当たりをつける</b>公開情報から見えるリース会社の「ペイン第一候補」は、①見積書・帳票の転記入力（第9章）②満了管理のExcel分散③新基準対応の問い合わせ・契約棚卸し④償却資産申告の大量定型事務⑤審査書類の読み込み。ただしこれは仮説であり、実際の優先度は着任後のヒアリングで検証する（第15章の方法論）。</div>
+</section>
+
+<section class="ch" id="ch11">
+<h2><span class="num">第11章</span>金融・リース特有の規制とデータの線引き</h2>
+<p class="lead">汎用のAIガバナンス（JDLA雛形等）に加えて、リース会社に実務上効く金融固有レイヤーが三層ある。情シスが「何を入力してよいか」を説明する際の根拠体系。</p>
+
+<h3>11-1. 三層の規制レイヤー</h3>
+<div class="tblwrap"><table>
+<tr><th>レイヤー</th><th>文書・法令</th><th>性質</th><th>要点</th></tr>
+<tr><td>①金融庁の論点整理</td><td><b>AIディスカッションペーパー第1.1版</b>（2026-03-03公表。<b>「2.0版」は存在しない</b>）</td><td>規制ではない（「求める具体的対応を示すものではない」と明記。むしろ積極活用を促進）</td><td>対象「金融機関等」に貸金業者などノンバンクを含む。顧客向け生成AIの4観点（設計・事前検証／説明・注意喚起／記録・モニタリング／ガバナンス）、AIエージェントの統合管理（監視・コスト・台帳・権限）、個人情報保護の法解釈を整理</td></tr>
+<tr><td>②FISC安全対策基準</td><td>第13版（2025-03、<b>AI基準項目を新設</b>）→<b>第14版（2026-03-25）が最新</b></td><td>自主基準（法的拘束力なし・FISCは監査もしない）が、監督指針経由で事実上の業界標準</td><td>貸金業者向け監督指針の改正案（2026-03-30新旧対照表）で参考文献に明記→<b>貸金業登録を持つリース会社グループに実務上波及</b>。AI関連の具体的な基準項目は有償解説書（一般3,000円）でのみ確認可。無償の意見文書「AIの業務への利活用に関する考察」（2024-09）から読み始められる</td></tr>
+<tr><td>③信用情報の目的外利用禁止</td><td><b>貸金業法41条の38・割賦販売法35条の3の59</b></td><td><b>罰則付きの法律</b>（2年以下の懲役/300万円以下の罰金等）</td><td>CIC/JICC照会データを「返済能力・支払能力調査以外の目的」で使用・提供することを禁止。<b>照会データの汎用生成AI入力・審査以外のモデル学習流用は目的外利用のおそれが強い</b>（AI利用可否の明文規定・当局見解は未確認 <span class="badge b-unv">未確認</span>）</td></tr>
+</table></div>
+<p class="src">出典: <a href="https://www.fsa.go.jp/news/r7/sonota/20260303/aidp_version1.1.pdf" target="_blank" rel="noopener">金融庁AIディスカッションペーパー第1.1版（PDF・55頁）</a> / <a href="https://www.fisc.or.jp/topics/007222.php" target="_blank" rel="noopener">FISC第14版公表</a> / <a href="https://www.cic.co.jp/cic/use.html" target="_blank" rel="noopener">CIC: 信用情報の利用</a></p>
+
+<h3>11-2. AIDP第1.1版の実務ポイント <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>個人情報保護の4論点整理（AI官民フォーラムの専門家見解）</b>: ①顧客個人情報の学習利用は個情委Q&A2-5（統計加工）の趣旨で利用目的明記不要と整理できる場合がある ②プロンプト入力は<b>生成AI提供者を「個人データ取扱いの委託先」として管理し、追加学習に使われないことを契約・選定時に確認</b>（個情委2023-06注意喚起を引用） ③外部委託は委託先管理 ④越境移転は<b>AI事業者の所在地</b>を軸に検討（サーバー所在地は安全管理措置の「外的環境の把握」で考慮）。</li>
+<li><b>与信審査AI</b>: 与信判定・保証審査・スコアリングは既に開発運用が進み「AIのみの判断でも比較的高い精度」との回答も紹介。ただし影響の大きい判断にAIを使う場合は「学習データ・RAG参照データ・プロンプト・出力の記録とモニタリングで、<b>金融機関自身が判断の合理性を検証・説明できるようにする必要</b>」と明記。</li>
+<li>実務対応例として紹介: 入力データのマスキング自動化、再学習に使われない専用区間、契約書・覚書での取扱範囲明文化。</li>
+</ul>
+
+<h3>11-3. データ3段分類（公式文書からの導出例）</h3>
+<div class="tblwrap"><table>
+<tr><th>レベル</th><th>データ</th><th>根拠</th></tr>
+<tr><td><b>レベル1: AI入力禁止</b></td><td>信用情報機関（CIC/JICC）照会データ／機微情報・要配慮個人情報</td><td>貸金業法41条の38・割賦販売法35条の3の59（目的外利用禁止・罰則付き）／金融分野個人情報保護ガイドライン第5条（機微情報の原則取得利用禁止・2024-04適用版）</td></tr>
+<tr><td><b>レベル2: 条件付き可</b></td><td>顧客個人データ</td><td>AIDP1.1版の整理: 提供者を委託先として管理＋追加学習不使用の契約確認＋越境移転はAI事業者所在地で判定。Azure OpenAIは非学習・非共有の公式文書（第4章）が確認材料</td></tr>
+<tr><td><b>レベル3: 原則可</b></td><td>社内規程・マニュアル等の非個人情報</td><td>FISCのAI項目・FDUAガイドライン等に沿った利用ルール下で</td></tr>
+</table></div>
+<div class="note"><b>⚠ 位置づけ</b>この3段分類は公式文書の組み合わせから本調査で導いた<b>整理案</b>であり、規程化には法務・コンプライアンス部門との確認（特にグループ内のどの法人が貸金業登録かの適用範囲確認）が必要。</div>
+
+<h3>11-4. その他押さえておく枠組み</h3>
+<ul>
+<li><b>AI与信の制度ルート</b>: 2020年改正割賦販売法の認定包括信用購入あっせん業者（性能規定）。認定第1号メルペイ（2021）、オリコ（2023）。認定業者でも<b>CICの信用情報使用義務は維持</b>。<span class="badge b-official">公式</span></li>
+<li><b>FDUA「金融生成AIガイドライン」第1.2版</b>（2026-08-05）: AIエージェントのリスク統制を拡充した業界自主ガイドライン。<b>無償入手可</b>でFISC（有償）より社内ルール雛形として使いやすい。<span class="badge b-official">公式</span> <a href="https://www.fdua.org/news/202608051" target="_blank" rel="noopener">FDUA</a></li>
+<li><b>MicrosoftのFISC対応</b>: 公式ページはFISC<b>第9版</b>準拠の第三者検証を記載（Azure/Office 365等）。<b>第13/14版対応やAzure OpenAI・M365 Copilot個別の言及はなく、最新状況はMS担当者への確認が必要</b>。AWSは第13版対応リファレンスを公開しており対応版数に差。<span class="badge b-unv">未確認</span>（13/14版対応）</li>
+<li>金融庁は「AI専用の新規制は当面設けず、既存の法令・監督指針・原則の枠内で対応」の方針。つまり根拠体系は「個情法＋金融分野GL／信用情報関連法令／監督指針（貸金業登録がある場合）／FISC（参照）／FDUA等自主GL」の組み合わせで足りる。</li>
+<li>リース事業協会が認定個人情報保護団体である事実は確認できず——リース本体は個情法一般ルール、グループ内の貸金業・クレジット業には各協会指針、という二層構造の整理が妥当。<span class="badge b-unv">未確認</span></li>
+</ul>
+</section>
+
+<section class="ch" id="ch12">
+<h2><span class="num">第12章</span>実践例カタログ（仕様・手順つき15例）</h2>
+<p class="lead">「明日、自分の環境で作り始められる」粒度でまとめた実装カタログ。A=入門（AOAIの型を掴む）／B=フロー組み込み／C=RAG／E=帳票抽出／F=共通基盤。難易度は★（半日）〜★★★（数週間）。</p>
+
+<h3>グループA: 入門 — Azure OpenAIの型を掴む</h3>
+<div class="card-grid">
+
+<div class="excard"><div class="hd">A-1. 情シス向け最小セキュア構成（Japan East）<span class="lv">★★｜公式手順</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>顧客データ非学習・国内保存・閉域アクセス・キー漏えい対策を同時に満たし、監査・セキュリティ部門に説明可能な社内利用基盤を作る</dd>
+<dt>構成</dt><dd>Foundry（Azure OpenAI）リソース@Japan East → Global Standard（保存は日本・処理は海外）またはAPAC Data Zone（処理をAPAC域内に限定・対応モデル限定）でデプロイ → VNet＋Private Endpoint＋privatelink DNS → Entra IDキーレス認証</dd>
+<dt>仕様</dt><dd>保存: 日本ジオグラフィにAES-256・顧客削除可／認証: Entra IDトークン（scope https://ai.azure.com/.default）／API: Responses API推奨／Guardrails既定(medium)から開始</dd>
+<dt>手順</dt><dd>①Japan Eastにリソース作成（カスタムサブドメイン付き）→②モデルをデプロイ→③VNet・Private Endpoint・DNSゾーン構成→④パブリックアクセス無効化→⑤利用者/アプリに「Cognitive Services OpenAI User」ロール付与→⑥Azure Policyでローカルキー認証を無効化→⑦Guardrails関連付け→⑧（必要時）Modified Abuse Monitoring申請しContentLogging=false確認</dd>
+<dt>費用</dt><dd>追加ライセンス不要（トークン従量のみ）＋Private Endpoint等のネットワーク費</dd>
+<dt>注意</dt><dd>Data Zone対応モデルはGlobalより大幅に少ない（第4章）。閉域化の現行Learn手順はFoundry (classic)ポータル前提。リアルタイム音声系はJapan East非対応</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/network" target="_blank" rel="noopener">Learn: Securing Azure OpenAI inside a VNet</a></p></div></div>
+
+<div class="excard"><div class="hd">A-2. v1 APIキーレス接続の最小コード（Python）<span class="lv">★｜公式</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>APIキーを配布せずEntra IDでAOAIを呼び出す2026年時点の標準作法を体得する（旧作法との違いを知る）</dd>
+<dt>手順</dt><dd>①<code>pip install openai azure-identity</code>→②実行主体にCognitive Services OpenAI Userロール→③下記コード→④Responses APIで呼び出し</dd>
+</dl>
+<pre><code>from openai import OpenAI
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+
+token_provider = get_bearer_token_provider(
+    DefaultAzureCredential(), "https://ai.azure.com/.default")
+
+client = OpenAI(
+    base_url="https://&lt;リソース名&gt;.openai.azure.com/openai/v1/",
+    api_key=token_provider)   # トークンは自動更新
+
+resp = client.responses.create(model="&lt;デプロイ名&gt;", input="こんにちは")
+print(resp.output_text)</code></pre>
+<p class="small">AzureOpenAI()専用クライアント・api-version指定は不要になった。Web上の旧サンプル（月次api-version方式）と混同しない。プレビュー機能は機能別ヘッダーでオプトイン。</p>
+<p class="src"><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/api-version-lifecycle" target="_blank" rel="noopener">Learn: v1 API</a></p></div></div>
+
+<div class="excard"><div class="hd">A-3. AI Builder「Run a prompt」＋承認レビュー付きTeams投稿<span class="lv">★｜公式手順・AOAIリソース不要</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>生成AI処理をフローに組み込み、Approvalsの人手レビューを挟んで品質担保してからTeams投稿。<b>Azure環境構築を待たない最短経路</b></dd>
+<dt>構成</dt><dd>トリガー → AI Builder「Run a prompt」（カスタムプロンプト＋動的コンテンツ）→ Approvals「Start and wait for an approval of text」→ 条件分岐（Approve）→ Teams投稿</dd>
+<dt>仕様</dt><dd>モデルはプロンプトビルダーで選択（既定GPT-4.1 mini=Basicレート。GPT-5系chat/Claude=Standard、reasoning系=Premium）。承認者は生成文を編集して承認できる</dd>
+<dt>手順</dt><dd>①プロンプトビルダーでカスタムプロンプト作成（入力変数定義。テストは無料）→②クラウドフロー作成→③Run a promptで入力に動的コンテンツ割当→④承認待ち（Suggested Text=Text変数）→⑤Outcome=Approve分岐→⑥Teams投稿（承認者編集後テキスト）</dd>
+<dt>費用</dt><dd>PA Premium必須＋実行ごとにクレジット（Basicモデル0.1クレジット/1Kトークン）。2026-11以降はCopilot Credits手当てが必要</dd>
+<dt>注意</dt><dd>E3のみのユーザーには実行権がない。旧「Create text with GPT」アクションは非推奨（Run a promptへ移行）</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/ai-builder/use-a-custom-prompt-in-flow" target="_blank" rel="noopener">Learn: Use your prompt in Power Automate</a></p></div></div>
+</div>
+
+<h3>グループB: フロー組み込み — Power Automate × AOAI</h3>
+<div class="card-grid">
+
+<div class="excard"><div class="hd">B-1. メール自動トリアージ（感情・緊急度・分類＋返信案）<span class="lv">★★｜コミュニティ検証済み構成</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>受信メールをAOAIで感情(4段階)・緊急度(3段階)・カテゴリ(5分類)判定し、要約と返信案を自動生成。SharePointに永続化し緊急のみTeams通知——ヘルプデスク・問い合わせ窓口の定番型</dd>
+<dt>構成</dt><dd>Outlook「新しいメールが届いたとき(V3)」→ HTTPアクション（chat completions直叩き）→ JSON解析×2段階 → SharePoint「項目の作成」→ 条件分岐(urgency=high) → Teamsアダプティブカード</dd>
+<dt>仕様</dt><dd>システムプロンプトでJSON出力（sentiment/urgency/category/summary50字/draft_reply）を強制。<code>response_format={type:json_object}</code>、<code>max_completion_tokens</code>（旧max_tokensの後継）。<b>API応答全体のパース→回答テキストの再パースの2段階JSON解析が必須</b></dd>
+<dt>手順</dt><dd>①AOAIリソース＋モデルデプロイ→②受信トリガー→③HTTP POST（ヘッダーapi-key、ボディmessages+response_format）→④JSON解析2回→⑤SharePoint記録→⑥urgency分岐→⑦Teams通知</dd>
+<dt>費用</dt><dd>HTTPアクション=Premium＋トークン従量（PP側クレジット消費なし）</dd>
+<dt>注意</dt><dd>APIキーはKey Vault管理（フロー直書きは共有時に露出）。システムプロンプトでMarkdown記法の排除を明示しないとJSON解析が壊れる</dd>
+</dl><p class="src"><a href="https://yougears-lab.com/ai-mail-triage-03-microsoft/" target="_blank" rel="noopener">実装記事（2026-01・GPT-5.2世代対応）</a></p></div></div>
+
+<div class="excard"><div class="hd">B-2. 自然文の申請受付 → Structured Outputsで構造化 → 基幹API連携<span class="lv">★★｜構築1〜2時間の実績</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>Teams投稿の自然文（「〇〇さんを招待して」等）から確実にデータ抽出して外部APIを実行する完全自動化。<b>社内申請の自然文受付→構造化→基幹連携パターンの雛形として汎用性が高い</b></dd>
+<dt>構成</dt><dd>Teamsチャネル投稿トリガー → キーワード判定 → AOAI（gpt-4o-mini級＋Structured Outputs）でJSONスキーマ強制抽出 → 外部APIへリクエスト → ステータス200以外は中止 → SharePoint台帳追記 → スレッド完了返信</dd>
+<dt>仕様</dt><dd>Structured Outputs: <code>response_format: json_schema (strict:true)</code>。全フィールドrequired（任意項目はnullとのunion）・additionalProperties:false・最大100プロパティ/5階層・parallel tool calls併用不可</dd>
+<dt>費用</dt><dd>miniモデルの低単価トークン＋Premium</dd>
+<dt>注意</dt><dd>抽出安定性はStructured Outputsが前提（旧JSONモードはスキーマ保証なし）。揺らぎはプロンプトで吸収</dd>
+</dl><p class="src"><a href="https://zenn.dev/headwaters/articles/5f29d0aeaf5fe1" target="_blank" rel="noopener">Zenn実装記事（2025-01）</a> / <a href="https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/structured-outputs" target="_blank" rel="noopener">Learn: Structured Outputs</a></p></div></div>
+
+<div class="excard"><div class="hd">B-3. 手書き書類のGPT Vision OCR（SharePoint連携）<span class="lv">★★｜コミュニティ</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>従来OCRで精度が出ない手書き帳票のテキスト化。帳票・図面読解の入口</dd>
+<dt>構成</dt><dd>SharePointからpng/jpeg取得 → <code>base64(body('ファイルコンテンツの取得'))</code>で文字列化 → <code>data:image/png;base64,</code>接頭辞付きimage_urlのChat CompletionsリクエストをHTTPで送信 → JSON解析</dd>
+<dt>注意</dt><dd><b>画像入力・response_formatは公式AOAIコネクタ非対応→HTTPアクション一択</b>。画像トークンはGPT-4o系で基本85＋170/512pxタイル（A4スキャン1頁≒数百〜1,100トークン）。監査性が要る業務は第9章のDI/CUを使う</dd>
+</dl><p class="src"><a href="https://qiita.com/n0bisuke/items/01afe57f0239eee9f5fb" target="_blank" rel="noopener">Qiita（2024-06）</a></p></div></div>
+
+<div class="excard"><div class="hd">B-4. Whisper × Power Apps 文字起こしアプリ<span class="lv">★★｜コミュニティ</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>会議・現場音声のテキスト化を市民開発レベルで実現（＋AI Builderプロンプトで誤字修正・情報抽出の発展形あり）</dd>
+<dt>構成</dt><dd>Power Appsマイクコントロール（OnStopで送信）→ Power Automate HTTPアクション → <code>POST .../audio/transcriptions</code>（multipart/form-data、ヘッダーapi-key）→ 結果をアプリへ返却</dd>
+<dt>注意</dt><dd>Whisperのデプロイ可能リージョンが限定（Japan East不可: East US 2等）。<b>whisper/ttsは2026-12-15リタイア予定</b>のため、新規はgpt-realtime系/gpt-audio系の書き起こしへの読み替えを検討。記事のapi-versionは旧世代</dd>
+</dl><p class="src"><a href="https://qiita.com/DEmodoriGatsuO/items/109b151f3004f1cf2f28" target="_blank" rel="noopener">Qiita（2024-05）</a></p></div></div>
+</div>
+
+<h3>グループC: 社内文書RAG</h3>
+<div class="card-grid">
+
+<div class="excard"><div class="hd">C-1. Foundry IQ ナレッジベース＋エージェント（新規構築の本命）<span class="lv">★★★｜一部GA＋Preview</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>On Your Data廃止（2026-10-14）後の公式後継で、複数エージェントが共有できる権限対応ナレッジ基盤。agentic retrieval（クエリ分解→並列検索→リランク→統合）で従来型比約36%高品質（MS公表値）</dd>
+<dt>構成</dt><dd>Blob等の文書 → AI Search（ナレッジソース: チャンク化・埋め込み・メタデータ抽出を自動化・定期インデクサー）→ ナレッジベース（reasoning effort: minimal/low/medium）→ Foundry Agent Serviceのエージェント → 回答＋引用。Copilot Studio接続も可 <span class="badge b-preview">Preview</span></dd>
+<dt>手順</dt><dd>①新Foundryポータルでプロジェクト作成→②[Build]&gt;[Knowledge]でagentic retrieval対応の検索サービス作成/接続→③ナレッジソース追加（Blob/SharePoint/OneLake/Web/MCP）→④ナレッジベース作成・検索動作設定→⑤[Agents]でエージェント作成→ナレッジベース接続→⑥プレイグラウンド検証→本番はマネージドID構成</dd>
+<dt>費用</dt><dd>AI Search（PoCはFree可・本番Basic〜）＋agentic retrievalトークン（<b>月50Mトークン無料</b>）＋モデルトークン。サーバーレス<span class="badge b-preview">Preview</span>は2026-09-13課金開始</dd>
+<dt>注意</dt><dd><b>GA/Preview混在が最大の注意点</b>（本番はGA API 2026-04-01の範囲で設計）。ポータル操作は全機能プレビュー扱い。ドキュメント改訂が速く表示中のAPIバージョンを常に確認</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq" target="_blank" rel="noopener">Learn: What is Foundry IQ</a></p></div></div>
+
+<div class="excard"><div class="hd">C-2. リモートSharePointナレッジソース（インデックスレスRAG）<span class="lv">★★｜Preview・M365 Copilotライセンス必須</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>SharePoint文書のRAGを、データ複製もACL同期設計もなしで実現。<b>SharePoint権限・秘密度ラベルをそのまま強制</b>するため監査説明が最も軽い</dd>
+<dt>構成</dt><dd>Foundry IQナレッジベース → kind:remoteSharePoint → Copilot Retrieval API<span class="badge b-preview">Preview</span>がクエリ時にSharePoint本文を直接検索 → agentic retrievalが統合・リランク</dd>
+<dt>仕様</dt><dd>API: 2026-08-01-preview。前提: Azure/M365同一テナント＋M365 Copilotライセンス＋Search Service Contributor。filterExpression(KQL)でSiteID/拡張子/更新日時/ラベル絞り込み。権限強制は<code>x-ms-query-source-authorization</code>にユーザートークン</dd>
+<dt>手順</dt><dd>①AI Search（agentic retrieval対応リージョン）準備→②PUT /knowledgesources/{name}でremoteSharePoint作成（SiteID指定等）→③ナレッジベースに追加→④retrieve時にユーザートークン付与→⑤権限別の見え方と引用URLを検証</dd>
+<dt>費用</dt><dd><b>インデックス保管費ゼロ</b>（M365/Copilotライセンス経由）＋agentic retrievalトークン</dd>
+<dt>注意</dt><dd>Preview（SLAなし）。OneDrive非対応・200req/ユーザー/時・クエリ1,500文字・最大25件・表や画像非対応。<b>無効なKQLフィルタはサイレントに無視される</b></dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-sharepoint-remote" target="_blank" rel="noopener">Learn: SharePoint (Remote) Knowledge Source</a></p></div></div>
+
+<div class="excard"><div class="hd">C-3. Copilot Studio × Azure AI Search ナレッジ接続<span class="lv">★★｜GA・既存スキルの延長で最初に触るAzure接続</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>SharePoint/Dataverse標準ナレッジで精度・制御が不足する大規模文書検索を、自社管理のベクトル検索でグラウンディング。<b>Copilot Studio実務者がAzureに踏み出す最初の一歩に最適</b></dd>
+<dt>構成</dt><dd>Blob（文書）→ AI Search「Import and vectorize data」（統合ベクトル化。埋め込みモデルはFoundryでデプロイ）→ Copilot Studio[ナレッジ]のAzure AI Search接続。閉域はPower Platform VNetサポート併用</dd>
+<dt>仕様</dt><dd>接続あたりベクトルインデックス1個。認証4種（Access Key/クライアント証明書/サービスプリンシパル/Entra ID）。引用を返すにはインデックスにmetadata_storage_pathまたは完全URLフィールドが必要</dd>
+<dt>手順</dt><dd>①AI Search作成→②文書配置→③Import and vectorize dataでインデックス作成→④（任意）セマンティックランカー→⑤Copilot Studio[ナレッジを追加]&gt;[Azure AI Search]で接続→⑥インデックス選択→⑦テストで引用確認</dd>
+<dt>費用</dt><dd>CS側: 生成応答2クレジット（M365 CopilotユーザーNo charge）／Azure側: AI Search＋埋め込み推論</dd>
+<dt>注意</dt><dd><b>エンドポイント＋APIキーの手動直書き接続は禁止</b>（環境レベルで接続ダイアログが壊れる既知問題。復旧はエージェント再作成・再追加はEntra ID認証で）。引用URL先の権限は利用者側に必要</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/knowledge-azure-ai-search" target="_blank" rel="noopener">Learn: Add Azure AI Search as a knowledge source</a></p></div></div>
+</div>
+
+<h3>グループE: 帳票抽出（リース業務直結）</h3>
+<div class="card-grid">
+
+<div class="excard"><div class="hd">E-1. DIカスタムニューラル: 非定型リース帳票の抽出パイプライン<span class="lv">★★★｜GA</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>注文書・物件借受証・検収書など取引先ごとにレイアウトが異なる帳票の転記入力を廃止。<b>信頼度スコアで自動処理と人手確認を振り分け</b>、確認工数を段階削減</dd>
+<dt>構成</dt><dd>Blob（受領帳票）→ トリガー（Power Automate/Logic Apps/Functions）→ DI v4.0カスタム分類モデル（書類種別判定）→ 種別ごとのカスタムニューラルモデル → JSON → 信頼度閾値で分岐 → Dataverse/SharePoint登録＋低信頼度は確認キュー</dd>
+<dt>仕様</dt><dd>最少5枚のラベル付けで学習開始。日本語印刷・手書き対応。表/行/セル単位の信頼度。学習データ上限: ニューラル50,000頁/1GB。API 2024-11-30 GA（v3.0以前はretiring）</dd>
+<dt>手順</dt><dd>①リソース作成（F0で検証開始）→②Blobに種別ごとサンプル5件以上→③DI Studioでプロジェクト作成・フィールド定義・ラベル付け→④buildMode=neuralで学習（月10時間まで無料）→⑤テストタブで実帳票検証・不足ならサンプル追加→⑥分類モデルでルーティング→⑦analyze API呼び出し、confidence閾値（例0.85）で自動/人手分岐</dd>
+<dt>費用</dt><dd>カスタム抽出 約¥4.8/頁・分類 約¥0.5/頁（東日本実測）。F0=月500頁無料</dd>
+<dt>注意</dt><dd><b>prebuilt-contractは英語のみ→日本語契約書はカスタム学習必須</b>。モデルは学習時APIバージョンのライフサイクルに従う。レイアウト変動が極端ならE-2を検討</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/custom-model?view=doc-intel-4.0.0" target="_blank" rel="noopener">Learn: Custom document models</a></p></div></div>
+
+<div class="excard"><div class="hd">E-2. Content Understanding: ゼロショットで不揃い帳票を抽出<span class="lv">★★｜GA（2025-11）・公式第一推奨</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>サプライヤーごとに様式が異なる見積書・請求書・納品書を<b>ラベル付け学習なし・スキーマ定義だけ</b>で構造化。三菱HCキャピタル事例（年1.2万時間）と同型の内製版</dd>
+<dt>構成</dt><dd>Foundryリソース＋CU（Japan East対応）＋BYOモデルデプロイ（GPT-5.2推奨）→ CU Studioでカスタムアナライザー作成 → analyzer API（2025-11-01 GA）→ <b>信頼度＋出典グラウンディング付きJSON</b> → Dataverse/AI Search/エージェントへ</dd>
+<dt>仕様</dt><dd>フィールドはextract/generate/classifyの3方式・ネスト7階層。分類はcontentCategories（最大200）で同一アナライザーに統合。docx/xlsx/eml等のデジタル形式も入力可。日付・数値の自動正規化</dd>
+<dt>手順</dt><dd>①CUリソースとモデルデプロイを作成・紐付け→②CU Studioでアナライザー作成、フィールド名＋自然言語説明でスキーマ定義→③代表帳票でテスト・スキーマ文言を反復改善→④精度が欲しい種別はラベル付きサンプル追加→⑤usageオブジェクトで頁数・トークン実測→単価確定→⑥本番はSDK（azure-ai-contentunderstanding）</dd>
+<dt>費用</dt><dd>抽出頁単価＋コンテキスト化（標準$1/1K頁）＋LLMトークン（自前デプロイ課金）。公式試算: 請求書10頁≒$0.084（1頁約1.3円）。信頼度＋出典有効化でトークン約2倍</dd>
+<dt>注意</dt><dd>GAから日が浅く事例蓄積はDIより薄い。ラベル付き学習・agenticモードは高度レート($3/1K頁)。プレビューAPI機能（署名検出等）は本番非推奨</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/pricing-explainer" target="_blank" rel="noopener">Learn: CU Pricing explainer</a> / <a href="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/choosing-right-ai-tool" target="_blank" rel="noopener">使い分けガイド</a></p></div></div>
+
+<div class="excard"><div class="hd">E-3. GPT＋Structured Outputs: 契約書・満了通知の読解型抽出<span class="lv">★★｜GA</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>長文・非定型文書から「読解が必要な項目」（契約当事者・期間・解約条項・再リース条件）を抽出。導出項目（開始日＋期間→終了日）の推論も担わせる</dd>
+<dt>構成</dt><dd>gpt-4o(2024-08-06以降)/gpt-5系デプロイ → 前処理（スキャンPDFは頁→画像300dpi変換、またはResponses APIにPDF直接入力）→ json_schema(strict:true)呼び出し → Pydantic/Zodで型検証 → NG・欠損はリトライか人手キュー</dd>
+<dt>手順</dt><dd>①モデルデプロイ→②抽出スキーマをPydanticで定義（<b>各項目のdescriptionが実質のプロンプト。丁寧に書く</b>）→③systemプロンプトに「記載がない項目はnull。推測しない。原文の表記のまま」等の規約→④parse系ヘルパーで型付き取得→⑤Read OCR（約¥0.24/頁）テキストとの突合検証で幻覚検知→⑥自社帳票20〜50件の正解データで精度実測</dd>
+<dt>費用</dt><dd>トークン課金のみ（DI/CU課金なし）</dd>
+<dt>注意</dt><dd><b>信頼度スコア・座標が無い</b>→監査性が要る業務はDI/CU併用か突合検証必須。On Your Data・Agents Serviceとは併用不可。docx/xlsx/pptxの直接入力は不可</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/structured-outputs" target="_blank" rel="noopener">Learn: Structured Outputs</a></p></div></div>
+
+<div class="excard"><div class="hd">E-4. AI Builderドキュメント処理: 帳票受付〜承認〜登録フロー<span class="lv">★｜PP統制内で最速PoC</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>Azure環境構築を待たず、既存Power Platform統制内でメール/SharePoint受領帳票の抽出→承認→登録を自動化。AI-OCR PoCの最速の入口</dd>
+<dt>構成</dt><dd>メール受信/SharePointファイル作成トリガー → AI Builder「ドキュメント処理」カスタムモデル（またはprebuilt請求書）→ 抽出値整形 → Approvals承認 → SharePointリスト/Dataverse登録</dd>
+<dt>手順</dt><dd>①AIモデルページで「ドキュメント処理」モデル作成→②サンプル5件以上アップロードしフィールド・表をラベル付け→③学習・発行（無料）→④フローに「ドキュメントから情報を抽出」配置→⑤承認を挟み登録→⑥AI Builderアクティビティページで消費監視</dd>
+<dt>費用</dt><dd>推論=8 Copilotクレジット/頁（学習・テスト無料）</dd>
+<dt>注意</dt><dd>頁単価換算でAzure直のDI（約¥4.8/頁）より高くなりやすく、<b>月数千頁を超えたらAzure直課金へ切替が定石</b>。2026-11以降はCopilot Credits前提で費用設計</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/ja-jp/ai-builder/message-management" target="_blank" rel="noopener">Learn: AI Builderライセンスとクレジット</a></p></div></div>
+</div>
+
+<h3>グループF: 共通基盤（全社展開フェーズ）</h3>
+<div class="card-grid">
+
+<div class="excard"><div class="hd">F-1. APIMベース社内GenAIゲートウェイ（公式リファレンス構成）<span class="lv">★★★｜公式</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>複数部門・複数アプリでAOAIを共用する際の認証統一・<b>部門別クォータ・利用ログ・コスト按分</b>・可用性を1つのゲートウェイで解決</dd>
+<dt>構成</dt><dd>利用者アプリ → Azure API Management（AIゲートウェイ機能・全ティア対応）→ 複数のAOAI/Foundryデプロイ。APIMはマネージドIDで認証、部門はProduct/Subscriptionキーで識別。テレメトリはllm-emit-token-metric→App Insights</dd>
+<dt>仕様</dt><dd>主要ポリシー: <code>llm-token-limit</code>（部門別TPM＋時間/日/週/月/年トークンクォータ）／<code>llm-emit-token-metric</code>（部門・ユーザーID・モデル別ディメンション）／バックエンド負荷分散＋サーキットブレーカー／<code>llm-content-safety</code>／<code>llm-semantic-cache</code>（要Redis）。単一デプロイ＋ポリシーで論理分割が基本（部門ごとにデプロイを分けるとリージョン内TPMクォータを浪費）</dd>
+<dt>手順</dt><dd>①AOAIリソース（既定モデルはmini級）→②APIM作成しFoundry APIをウィザードでインポート（マネージドID）→③部門別Product＋Subscriptionキー発行→④token-limit/emit-token-metricポリシー適用→⑤診断設定＋LLMログ有効化・ダッシュボード化→⑥リソースグループに予算アラート</dd>
+<dt>費用</dt><dd>APIM固定費（ティア依存）＋トークン従量＋Log Analytics。小規模はSIOS方式（Functions＋App Insightsで按分・ゲートウェイなし）が代替</dd>
+<dt>注意</dt><dd>Azure Monitorログはペイロード32KB制限・サンプリングのスループット影響。<b>予算アラートは通知のみで自動停止しない</b>（強制停止はtoken-limitの月次クォータで入口制御）。プロンプト本文ログはAOAI側でなくAPIM側で取るのが公式の設計前提</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities" target="_blank" rel="noopener">Learn: AI gateway capabilities</a> / <a href="https://github.com/Azure-Samples/ai-hub-gateway-solution-accelerator" target="_blank" rel="noopener">AI Hub Gateway Landing Zone（IaC一括デプロイ・Power BI按分ダッシュボード付き）</a></p></div></div>
+
+<div class="excard"><div class="hd">F-2. microsoft/azurechat: 社内ChatGPT UIの公式アクセラレータ<span class="lv">★★｜OSS（MIT）</span></div><div class="bd"><dl>
+<dt>目的</dt><dd>社内ChatGPTのフロントエンド（チャットUI・履歴・ファイル添付・自社データ連携）を短期間で自社テナント内に展開。日本語記事でも定番</dd>
+<dt>構成</dt><dd>Next.js 14ベースWebアプリ＋NextAuth.js（Entra ID認証）をApp Serviceへ。AOAI（またはF-1のAPIMゲートウェイ）を呼び出し</dd>
+<dt>手順</dt><dd>①<code>azd init -t microsoft/azurechat</code>→②<code>azd up</code>でプロビジョニング＋デプロイ→③Entra IDアプリ登録・認証設定→④エンドポイントを環境変数で指定（APIM経由推奨）</dd>
+<dt>費用</dt><dd>App Service/Cosmos DB等のホスティング＋トークン従量。ライセンス不要</dd>
+<dt>注意</dt><dd>OSSのためアップデート追従・脆弱性対応は自社責任。<b>定着の教訓</b>: Web版だけだと「VPN＋ブラウザが手間」で使われない——普段使いのチャット（Teams）への統合が利用定着の最大要因（メドピア事例。第14章）</dd>
+</dl><p class="src"><a href="https://github.com/microsoft/azurechat" target="_blank" rel="noopener">GitHub: microsoft/azurechat</a></p></div></div>
+</div>
+<div class="note"><b>💡 個人検証環境での再現</b>個人テナント（Business Premium＋M365 Copilot保有）とAzure従量課金サブスクリプションがあれば、A-2/A-3/B系/C-3/E-4は個人環境で再現可能。C-1/C-2/E-1/E-2はAzureリソース費（AI Search Basic等）が発生するため、検証後即削除の運用で。現職のCopilot Studio個人検証環境の知見（公開資格・No charge実測）がそのまま活きる。</div>
+</section>
+
+<section class="ch" id="ch13">
+<h2><span class="num">第13章</span>公式導入事例集（定量効果つき）</h2>
+<p class="lead">Microsoft公式顧客事例・企業一次発表から、定量効果や「情シスが現場に入って作り込む」型のエピソードがあるものを厳選。ヒアリング後の提案根拠・経営説明に使える。</p>
+
+<h3>13-1. Azure OpenAI 内製構築の事例</h3>
+<div class="tblwrap"><table>
+<tr><th>企業</th><th>内容</th><th>定量効果・規模</th><th>信頼性</th></tr>
+<tr><td><b>日清食品「NISSIN AI-Chat」</b><br><span class="small">情シス主導の最重要参考例</span></td><td><b>情報企画部（情シス）主導</b>でAzure OpenAI(GPT-4)＋<b>Power Apps</b>の社内チャットを<b>3週間で内製公開</b>（2023-04。1週間でプロトタイプ・UI4案から役員選定）。<b>営業部門にヒアリングして業務直結プロンプトテンプレート20個を作り込み</b>→現在14部門・100種以上</td><td>テンプレート整備で利用率<b>28%→約70%</b>（マーケは80%超）。ITサポート回答業務24%削減・直接回答正答率55%。報道では1人年79時間・約18万円削減</td><td><span class="badge b-verified">検証済</span> <a href="https://www.microsoft.com/ja-jp/customers/story/1746165198214862171-nissinfoods-azure-openai-service-consumer-goods-ja-japan" target="_blank" rel="noopener">MS事例</a></td></tr>
+<tr><td><b>三菱HCキャピタル</b><br><span class="small">リース同業ベンチマーク</span></td><td>日立Generative AIセンターと協働しAzure OpenAIの全社生成AI環境（2023-10開始→2024-03-04本格運用）。対象は営業事務・審査・ヘルプデスク・<b>与信関連業務支援</b>・要約・翻訳</td><td>従業員約2,200名。定量効果は非公表（続報未確認）</td><td><span class="badge b-official">公式</span> <a href="https://www.hitachi.com/ja-jp/press/articles/2024/03/0308/" target="_blank" rel="noopener">日立リリース</a></td></tr>
+<tr><td><b>SMBC-GAI（三井住友FG）</b></td><td>Teams常駐型AIアシスタント（2023-07開発）。2025-10にRAG機能を実装し<b>社内規程・通達・マニュアル約130万件をインデックス化</b>（国内最大級と自称）。汎用チャット→RAGへ2年かけ段階拡張</td><td>「2秒に1回」利用される規模（2024-03）。30〜60分の作業を数分で完了（報道値）</td><td><span class="badge b-official">公式</span> <a href="https://www.smbc.co.jp/news/pdf/j20251006_01.pdf" target="_blank" rel="noopener">SMBCリリース</a></td></tr>
+<tr><td><b>パナソニックコネクト「ConnectAI」</b></td><td>情報システム部門主導の自社開発AIアシスタント（2023-02〜、国内全社員約12,400人）</td><td>1年間でアクセス139.7万回・1回平均約20分削減・<b>年18.6万時間削減</b>（公式発表）</td><td><span class="badge b-verified">検証済</span> <a href="https://news.panasonic.com/jp/press/jn240625-1" target="_blank" rel="noopener">公式発表</a></td></tr>
+<tr><td><b>JR西日本「MIRAI」</b></td><td><b>Power Apps＋Dataverse＋Azure OpenAI</b>のナレッジ検索型生成AI（駅設備トラブルの対応方法・類似事象提案）。ハッカソン原型→<b>企画から約1か月弱で開発</b>。全社では市民開発900名・1,200アプリと部門主導のデュアルアプローチ</td><td>京橋駅PoCで<b>コールセンター問い合わせ約20%削減</b>・駅係員の7割が継続利用希望</td><td><span class="badge b-official">公式</span> <a href="https://www.microsoft.com/ja-jp/customers/story/25304-west-japan-railway-company-microsoft-power-platform" target="_blank" rel="noopener">MS事例</a></td></tr>
+<tr><td><b>三菱商事</b></td><td>ITサービス部主導でプロトタイプ2種（要約ツール/チャットSHINE）を<b>約2か月で内製リリース</b>。構成: AOAI＋App Service＋Cosmos DB＋Synapse（利用状況分析）。小さく速く出して12部局から相談を集める進め方</td><td>定量効果なし（2023年事例）</td><td><span class="badge b-verified">検証済</span> <a href="https://www.microsoft.com/ja-jp/customers/story/1716371553970304398-mitsubishicorp-microsoftaiplatform-professional-services-ja-japan" target="_blank" rel="noopener">MS事例</a></td></tr>
+<tr><td><b>東芝</b></td><td>AOAI三層マルチエージェント（計画→分析→改善提案）で製造ライン不良の原因究明を<b>数時間→数分化</b>。MVP約3か月。到達点の参考（入門にはオーバースペック）</td><td>2026年製品化予定</td><td><span class="badge b-verified">検証済</span> <a href="https://www.microsoft.com/ja-jp/customers/story/25623-toshiba-corporation-azure" target="_blank" rel="noopener">MS事例</a></td></tr>
+<tr><td><b>日本ハム「GC分析」</b></td><td>生成AIの擬似人格がアンケートに回答する調査代替（GPT-4o mini使用）</td><td>1,000人規模調査を<b>約45分・1回100円強</b>で実施（従来1〜2か月）</td><td><span class="badge b-verified">検証済</span> <a href="https://www.microsoft.com/ja-jp/customers/story/22479-nh-foods-azure-app-service" target="_blank" rel="noopener">MS事例</a></td></tr>
+</table></div>
+
+<h3>13-2. M365 Copilot 全社展開の事例（推進施策と数字）</h3>
+<div class="tblwrap"><table>
+<tr><th>企業</th><th>展開</th><th>定量効果</th><th>推進施策の要点</th></tr>
+<tr><td><b>JCB</b>（金融） <span class="badge b-verified">検証済</span></td><td>PoC 440→1,000→1,600ライセンス→全社員へ（時給制契約社員を除く）</td><td>月間利用率<b>半年平均83%</b>・トップ5ユースケースで1人<b>月約6時間削減</b>（議事録1.4h/月等）</td><td>勉強会動画<b>必須受講＋小テスト</b>／Teams週次Tips／SharePoint活用コミュニティ／社長が月次マネージャー会議で発信／Viva Insightsで部門別可視化→打ち手</td></tr>
+<tr><td><b>住友商事</b> <span class="badge b-official">公式</span></td><td>2024-04〜グローバル約9,000人</td><td>MAU<b>約90%</b>・月約1万時間削減＝<b>年約12億円</b>のコスト削減（2025-10公表）</td><td>独自ツールを作らず既存アプリ統合型を選択。ユースケース配布より<b>文化醸成重視</b>: Copilot Champions・必須基礎研修＋任意応用・事業部門ワークショップ</td></tr>
+<tr><td><b>九州電力グループ</b> <span class="badge b-official">公式</span></td><td>PoC 400人→1,800人→グループ<b>約1万人</b>（2025-05）</td><td>PoC第1弾で最大9.9%→第2弾で<b>最大13.2%の業務時間削減</b>（規模拡大で効果が上がった）</td><td>Copilot Challenge Cupでユースケース83件収集／若手が役員に教えるリバースメンタリング／階層別研修／コピペ可能なプロンプト集サイト</td></tr>
+<tr><td><b>日本製鉄</b> <span class="badge b-official">公式</span></td><td>パイロット→4,400ライセンス（2025-01）</td><td>拡大後1か月でTeams会議AIメモ約2万件・メール要約約4,500件・Chatプロンプト5万回超（利用ログベースの規模公表）</td><td>戦略的導入→段階的拡大</td></tr>
+<tr><td><b>学情</b>（中堅） <span class="badge b-official">公式</span></td><td>全社</td><td>3か月で5,004時間・1,305万円削減・<b>アクティブ率100%</b></td><td>中堅規模での高利用率例（大企業40〜90%との対比に）</td></tr>
+</table></div>
+<div class="note green"><b>✔ 効果測定の2大パターン</b>「時短率%」方式（九電: PoCで最大13.2%）と「時間換算h/月×人件費」方式（JCB 6h/月、住友商事 年12億円）。自社でPoCを設計するときはどちらの測り方にするかを最初に決める（測定手段は第15章のCopilot Dashboard）。</div>
+
+<h3>13-3. 基盤選定の参考: 金融機関の潮流</h3>
+<ul>
+<li><b>Azure OpenAI内製型</b>: 大和証券（2023-04、全社員9,000人。2024-05にGPT-4V＋Claude 3のマルチモデル化）／損保ジャパン「SOMPO AI Chat」（2024-03全社展開）／明治安田生命（AIアシスタント2023-06→営業職員3.6万人のデジタル秘書「MYパレット」2024-10、生成AI投資約300億円・コア人材300人内製育成）。<span class="badge b-media">報道</span></li>
+<li><b>OpenAI直接契約へ軸足を移す動き</b>: MUFGはAzure OpenAI経由で行員4万人開放（2023-11、月22万時間削減試算）→OpenAIと戦略的コラボ契約→<b>2026年1月以降ChatGPT Enterpriseを全行員3.5万人へ順次展開</b>。東京海上HDもOpenAIと戦略的連携（2025-09報道）。<span class="badge b-media">報道</span></li>
+<li>示唆: 「Azure OpenAI vs ChatGPT Enterprise vs M365 Copilot」の基盤選定論争は現在進行形。<b>M365中心の組織では既存統制・データ境界の観点でAzure OpenAI＋M365 Copilotの組み合わせに合理性</b>があるが、比較検討の存在自体は知っておく。</li>
+</ul>
+</section>
+
+<section class="ch" id="ch14">
+<h2><span class="num">第14章</span>コミュニティ発アイデア集</h2>
+<p class="lead">Qiita/Zenn/note/個人ブログの「作ってみた」「失敗した」。信頼性は低いが、ヒアリングでの引き出し・PoCの種として面白いものを収録。<b>2024年前半以前の記事はモデル・APIバージョンの読み替えが必要</b>。</p>
+
+<h3>14-1. 作ってみた系（実装記事）</h3>
+<div class="tblwrap"><table>
+<tr><th>アイデア</th><th>構成の要点</th><th>はまりどころ・学び</th><th>出典</th></tr>
+<tr><td>Teams会議トランスクリプト→議事録自動化</td><td>Teams文字起こし→SharePoint→Office Scriptで前処理（タイムスタンプ除去）→AI Builder/AOAIで定型議事録</td><td>長時間会議の分割で精度低下・トークン費増。M365 Copilot保有環境ではネイティブ機能優先。現在は長コンテキストモデルで緩和の可能性</td><td><a href="https://qiita.com/Takashi_Masumori/items/5129844273024e654b2d" target="_blank" rel="noopener">Qiita 2024-01</a></td></tr>
+<tr><td>英語メール翻訳・要約・自動転送</td><td>Outlookトリガー→Azure AI Languageで言語判定→HTTP→翻訳・要約→自分宛再送</td><td>件名に「これはAOAIによる要約です!」と明示してAI生成物と分かるようにする工夫。JSON解析に工数</td><td><a href="https://qiita.com/banquet_kuma/items/5c1cf6defe24b2ff70c1" target="_blank" rel="noopener">Qiita 2024-06</a></td></tr>
+<tr><td>M365 CopilotのAI議事録→週報Word自動生成</td><td>Graph API（Meeting Insights）カスタムコネクタ→1週間分の会議AI要約取得→AI Builderプロンプトで整形→Wordテンプレート差し込み</td><td>スケジュール実行では実行者の委任権限が使えず、複数ユーザー展開は各自手動実行が現実的。要M365 Copilot＋PA Premium</td><td><a href="https://qiita.com/EijiUkeguchi/items/757b7e230c6719271f3a" target="_blank" rel="noopener">Qiita 2026-04</a></td></tr>
+<tr><td><b>フロー定義JSON→GPTでフロードキュメント自動生成</b>（変わり種）</td><td>Power Automate Managementコネクタ「フローを取得する」→定義JSONをGPT-4oへ→Markdownドキュメント→OneDrive保存＋Teams通知</td><td>市民開発フローの棚卸し・引き継ぎ資料作成に転用可能。本格運用はFunctions化が適切と著者指摘。巨大フローはトークン上限注意</td><td><a href="https://qiita.com/DEmodoriGatsuO/items/2588a77929fc054eff5d" target="_blank" rel="noopener">Qiita 2024-06</a></td></tr>
+<tr><td>function calling（tools）をクラウドフローだけで再現</td><td>Do Untilループ＋tool_calls有無の条件分岐で「AIの判断で社内処理を呼び分ける」対話型フロー（全6回連載）</td><td>公式AOAIコネクタはfunction calling非対応→HTTP一択。ループでフロー長大化・トークン増。ツール使用型エージェントの内部動作を学ぶ教材として優秀</td><td><a href="https://www.qes.co.jp/media/open-ai/a423" target="_blank" rel="noopener">QES連載 2024-05〜</a></td></tr>
+<tr><td>Power Automate×Graph API直叩き</td><td>Entra IDアプリ登録→client_credentialsでトークン→HTTPでメール送信/予定/ファイル操作</td><td>管理者同意漏れ・スコープ不足・「/me系でなく/users/{id}系」が頻出のはまりどころ。標準コネクタにないM365機能をAI連携フローに足す基盤テクニック</td><td><a href="https://note.com/kom_ai_dx/n/n24d0de508965" target="_blank" rel="noopener">note 2026-04</a></td></tr>
+<tr><td>書籍要約メモ機能（Power Apps入門題材）</td><td>AOAI利用申請→リソース→HTTP→Power Appsから呼び出し</td><td>10数件の要約で数百円程度。プロンプトに文字数制限を設けてトークン節約。<b>Power Platform経験者がAOAIに入門する最初の題材として好適</b></td><td><a href="https://qiita.com/eigogakuto/items/51cac127cc2f02b6f917" target="_blank" rel="noopener">Qiita 2024-06</a></td></tr>
+</table></div>
+
+<h3>14-2. Copilot Studio 応用テクニック</h3>
+<div class="tblwrap"><table>
+<tr><th>テクニック</th><th>内容</th><th>出典</th></tr>
+<tr><td>アダプティブカードJSONをCopilot Chatに生成させる</td><td>既存カードJSON＋修正指示文（またはスクリーンショット添付）でJSON生成→ペイロードエディターへ貼り戻し。空テンプレートを渡し「追記する形式」と指定するのがコツ。生成JSONの動作確認は必須</td><td><a href="https://blog.jbs.co.jp/entry/2026/03/25/085732" target="_blank" rel="noopener">JBS 2026-03</a></td></tr>
+<tr><td>生成AIプロンプトでカードを動的生成</td><td>テンプレート量産をやめ、プロンプトツールでカードJSONをオンザフライ生成。<b>実測知見: パラメータ9個以上の個別渡しで不安定化→単一JSONで渡す／プロンプト+コンテキストは約8,000文字以内／個人化はメモリ・変数に保持</b></td><td><a href="https://reshmeeauckloo.com/posts/copilotstudio-dynamic-adaptivecard/" target="_blank" rel="noopener">Auckloo 2026-07</a></td></tr>
+<tr><td>ナレッジ空振り時のフォールバック設計</td><td>カスタムトピックでナレッジ回答を変数化→「回答がない場合は空を返す」指示→指示文側で空判定して問い合わせ窓口誘導。<b>引用(citation)は生成型ノードでないと崩れる</b>。現職の=!IsBlank分岐「登録なし」定型文保証と同系統の思想</td><td><a href="https://qiita.com/Takashi_Masumori/items/ccb63e1062bbfd2305fb" target="_blank" rel="noopener">Qiita 2026-03</a></td></tr>
+<tr><td>カード実装はギャラリー流用が近道</td><td>公式ギャラリーからテンプレート→インポート→データバインディング。過度な装飾は逆効果。ホスト別スキーマ上限（Web Chat 1.6/ライブチャット1.5）に注意</td><td><a href="https://note.com/kagen_shin/n/n0cef6ed512a5" target="_blank" rel="noopener">note 2025-11</a></td></tr>
+</table></div>
+
+<h3>14-3. 失敗談・教訓系（定着の壁）</h3>
+<ul>
+<li><b>「導入2か月で下火」問題</b>: セキュリティ対応で企業版を導入しても定着率が低い、講習会やテンプレート配布だけでは不十分——という指摘（2023年記事だが、定着問題の構図は現在も各社白書で繰り返される）。<span class="badge b-comm">コミュニティ</span> <a href="https://note.com/naka_68/n/nd570a2a4ab26" target="_blank" rel="noopener">note</a></li>
+<li><b>導線の摩擦が最大の敵</b>: 社内ChatGPT（AOAI＋Web UI）が「VPN＋ブラウザ起動が手間」で使われず、<b>Slack統合（普段使いのチャットへの統合）で利用者が大幅増</b>。秘匿情報はWeb版のみに限定する層別も実施——M365環境なら「Teams＋Copilot Studioに置く」に読み替えられる定着施策の実例。<span class="badge b-comm">コミュニティ</span> <a href="https://tech.medpeer.co.jp/entry/20240322-office-chatgpt" target="_blank" rel="noopener">メドピア開発者ブログ 2024-03</a></li>
+<li><b>コストの想定外</b>: 「見積計算機では$4/月→実請求$1,906/月」の実例。最大要因は<b>未使用のFine-tunedモデルのホスティング費$1,836/月</b>（ゾンビデプロイ）。教訓: Fine-tuning既定禁止・デプロイ棚卸しをガバナンスに組み込む、月額試算に固定費（APIM/ホスティング/ログ/AI Search）を必ず積む。<span class="badge b-comm">コミュニティ</span> <a href="https://azure-noob.com/blog/azure-openai-pricing-real-costs/" target="_blank" rel="noopener">azure-noob 2026-02</a></li>
+<li><b>LLM型OCRの精度はモデル価格帯と比例しない</b>: 手書き帳票で同コスト帯モデル間に53pt差（第9章）。実帳票での実測評価が必須。</li>
+</ul>
+</section>
+
+<section class="ch" id="ch15">
+<h2><span class="num">第15章</span>ヒアリング → 案件化の方法論</h2>
+<p class="lead">この案件の核心「ユーザーヒアリング起点」には、Microsoft公式の体系が2階建てで存在する。既存の導入推進哲学（Try&Error回数×自然に使う導線×阻害要因の改善）を公式の語彙に翻訳して使える。</p>
+
+<h3>15-1. CAF公式のユースケース発掘プロセス <span class="badge b-official">公式</span></h3>
+<div class="flow">
+<span class="step">①業務課題から始める（AIから考えない）</span><span class="arr">→</span>
+<span class="step">②一文に変換「活動＋期待成果」</span><span class="arr">→</span>
+<span class="step">③分類: 個人業務支援 or 業務自動化</span><span class="arr">→</span>
+<span class="step">④AIタイプ検討（生成/非生成）</span><span class="arr">→</span>
+<span class="step">⑤スコアリング→PoC</span>
+</div>
+<ul>
+<li><b>①</b>「結果が期待を下回る場所」「反復作業に時間を使う場所」を平易な言葉で探す。<b>②</b>例:「社内文書から回答させてサポートの解決時間を短縮する」。投資に見合う頻度で発生するか確認。<b>③</b>個人業務支援→M365 Copilot系／業務自動化→Copilot Studio・Foundry系。<b>④</b>生成AI（非構造入力・出力変動許容）か非生成AI（決定的・予測/異常検知）か。</li>
+<li><b>エージェント適性の事前判定</b>（作りすぎ防止）: 構造化・予測可能なタスク→通常コード／静的な文書Q&A→古典的RAGで十分／複数ステップ判断・複数システム横断・適応的挙動→エージェント。</li>
+<li><b>優先順位スコアリング（CAF 2026年新設）</b>: ①ビジネスインパクト（戦略整合・価値4象限・変革期間）×②技術実現性（リスクを名指しできるか・セーフガード・技術適合）×③<b>ユーザー受容性</b>（ペルソナ・価値提案・変化抵抗）の3領域×1〜5点。「<b>早期にユーザーと直接話して関心を検証する</b>」「意欲的なユーザーがいる案件から着手」と明記——ヒアリング型の進め方が公式に裏書きされている。</li>
+<li>工期の期待値: Copilot系=ROIまで日〜週／カスタムAzure AI=数週〜数か月。見積りに20〜30%バッファ。PoCは社内向け・非顧客向けから。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai/strategy" target="_blank" rel="noopener">CAF AI Strategy</a> / <a href="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai/plan" target="_blank" rel="noopener">AI Plan</a> / <a href="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai-agents/business-strategy-plan" target="_blank" rel="noopener">Business plan for AI agents</a></p>
+
+<h3>15-2. ヒアリングの道具立て</h3>
+<div class="tblwrap"><table>
+<tr><th>道具</th><th>内容</th><th>入手</th></tr>
+<tr><td><b>シナリオライブラリ（呼び水）</b></td><td>機能12分野×業界9業界×製品フィルタの実証済みシナリオ集（日本語UIあり）。<b>金融サービス業界には貸付プロセス近代化（クレジットメモ生成）・社内ポリシーQ&A・契約生成/コンプライアンスチェック等、リース隣接シナリオあり</b>。「このシナリオに近い業務はあるか」「自社ではどこが違うか」で発想を誘発</td><td><a href="https://adoption.microsoft.com/ja-jp/scenario-library/" target="_blank" rel="noopener">adoption.microsoft.com（日本語）</a></td></tr>
+<tr><td>業務棚卸し表</td><td>列: 部署/業務内容（大→中→小分類）/利用システム/1回あたり時間/月間回数/年間時間/ルール明確性/扱うデータ（構造・非構造）/属人化・例外処理の所在/削減見込み率。<b>時間単位（分/回）と頻度単位を最初に統一</b>。ペインは「時間がかかりすぎる定型」「属人化・ミス多発」「付加価値が低いがやらざるを得ない」の3類型で引き出す</td><td>Excel/Listsで運用（<span class="badge b-vendor">ベンダー</span>記事のフォーマット参考: <a href="https://www.usknet.com/rpa/rpa_guide/38436/" target="_blank" rel="noopener">ユーザック</a>）</td></tr>
+<tr><td>効果×実現性マトリクス</td><td>簡易版2軸: ビジネス効果（削減工数・コスト・売上貢献・CX/EX）×実現性（技術難度・データ有無・セキュリティ適合・連携コスト）。着手順は「クイックウィン（効果中〜大×実現性高）→最優先（効果大×実現性中）」。アイデアソン前に生成AIの得意領域（要約・抽出/生成/変換・翻訳/検索・回答）を参加者に共有し、質より量で出させる</td><td><span class="badge b-vendor">ベンダー</span> <a href="https://ximix.niandc.co.jp/column/identification-of-use-cases-for-implementation-of-generative-ai" target="_blank" rel="noopener">XIMIX</a></td></tr>
+<tr><td>日本語配布資料</td><td>「Copilot for Microsoft 365 職種別活用ケースシナリオガイド」（日本語PDF・2024年頃の資料でエージェント系は含まない可能性）／Copilot Chat Success Kit（10言語・エージェントシナリオ含む）。Copilot Success Kit本体の日本語版有無は<span class="badge b-unv">未確認</span></td><td><a href="https://adoption.microsoft.com/en-us/copilot/success-kit/" target="_blank" rel="noopener">Success Kit</a></td></tr>
+</table></div>
+
+<h3>15-3. 効果測定と次の案件選定のループ <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>Copilot Dashboard（Viva Insights）</b>: 準備状況/導入/影響/センチメントの4ページ。<b>閲覧に有料Viva Insightsライセンス不要</b>（分析対象はCopilotライセンス保有者。50ライセンス以上でエージェント分析・ベンチマーク等が解放）。</li>
+<li>指標: アクティブユーザー、利用レベル分類（パワーユーザー=週15回以上×12週中9週以上）、<b>Copilotアシスト時間</b>（検索・要約/作成アクション1件=6分等の係数による概算。MS自身が「Copilot単独の効果とは断定できない」と注記）、アシスト価値（既定時給$72・変更可）、満足度。</li>
+<li>運用ループ: 展開前に準備ページでブロック要因解消→28日サイクルで導入・影響を確認→「<b>高利用×低満足</b>」グループに重点トレーニング→「高利用Copilot Chatユーザー」を有償ライセンス・新ユースケース候補部門として抽出→AIカウンシル定例で優先順位更新。M365アプリ利用が多い部門を先行対象に選ぶ考え方も公式（Adoption Playbook）。</li>
+<li>データは過去28日・最大6日遅延。2025-06〜2026-02にメール系指標の過小計上の既知問題があった（修正済）。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/ja-jp/viva/insights/org-team-insights/copilot-dashboard" target="_blank" rel="noopener">Copilotダッシュボード（日本語Learn）</a> / <a href="https://www.microsoft.com/en-us/microsoft-365-copilot/copilot-adoption-guide" target="_blank" rel="noopener">Adoption Playbook</a></p>
+<div class="note green"><b>✔ 事例との接続</b>この方法論は第13章の成功事例と同型: 日清食品=部門ヒアリング→テンプレート作り込み（利用率28→70%）／JCB=必須研修＋週次接点＋経営発信＋可視化（83%）／九電=Challenge Cupでユースケース83件収集。共通項は「<b>配って終わりにせず、現場業務に合わせた作り込みと計測のループを回す</b>」——自身の導入推進哲学そのもの。</div>
+</section>
+
+<section class="ch" id="ch16">
+<h2><span class="num">第16章</span>ガバナンスとコスト設計</h2>
+<p class="lead">情シス視点でAzure OpenAIを社内展開するときの統制・安全・費用の設計材料。公式リファレンスアーキテクチャが揃っている領域なので、ゼロから考える必要はない。</p>
+
+<h3>16-1. 統制の全体構成（公式リファレンス） <span class="badge b-verified">検証済</span></h3>
+<ul>
+<li><b>APIMをAIゲートウェイに</b>: トークン制限（llm-token-limit: TPM＋時間/日/週/月/年クォータ）・メトリック収集（llm-emit-token-metric）・負荷分散＋サーキットブレーカー・セマンティックキャッシュ・Content Safety連携・マネージドID認証が公式機能として提供（全ティア。Anthropic Messages対応はv2ティア限定）。詳細構成は第12章F-1。</li>
+<li><b>部門別コスト按分</b>: APIMのProduct/Subscriptionキーで部門を識別し、トークンメトリックをApp Insightsに集計してチャージバックレポート生成（公式Playbook明記。ストリーミング対応）。タグ＋コスト分析だけでは粒度が粗い（リソース単位）ため二段構え。</li>
+<li><b>Foundry側の新機能</b>: AI gateway in Microsoft Foundry <span class="badge b-preview">Preview</span> — Foundryポータルからモデル/エージェント/MCPツールのクォータ・レート制限・コンテンツ安全ポリシーを一元管理。</li>
+<li><b>監査ログの設計前提</b>: AOAIリソースの診断設定→Log Analytics（操作・要求メタデータ中心）。<b>プロンプト本文の記録はAPIM側のLLMログ機能</b>で取得しApp Insightsで分析するのが公式の流れ（Azure Monitorログは32KB制限・サンプリングの副作用→全文監査が強い要件ならEvent Hub方式併用）。</li>
+<li>閉域・オンプレ要件にはAPIMセルフホステッドゲートウェイの公式パターンあり。</li>
+</ul>
+
+<h3>16-2. コンテンツ安全（Guardrails） <span class="badge b-fixed">訂正済</span></h3>
+<div class="tblwrap"><table>
+<tr><th>機能</th><th>既定</th><th>内容</th></tr>
+<tr><td>コンテンツフィルタ（4カテゴリ）</td><td>オン（medium以上ブロック）</td><td>憎悪と公平性/性的/暴力/自傷×重大度4段階。しきい値low/medium/highは全顧客調整可。<b>完了（出力）側の無効化・注釈のみ化はLimited Access承認制</b>（現在マネージド顧客のみ）。発動時: プロンプト側HTTP 400／出力側finish_reason=content_filter</td></tr>
+<tr><td>Prompt Shields: ユーザープロンプト攻撃（ジェイルブレイク）</td><td><b>既定オン（既定安全ポリシーに含まれる）</b></td><td>システムルール変更・偽会話埋め込み・ペルソナ置換・エンコード出力要求を検出。<span class="badge b-fixed">訂正済</span>（初期調査の「オプション扱い」は誤り。既定に含まれないのは間接攻撃側のみ）</td></tr>
+<tr><td>Prompt Shields: 間接攻撃（文書埋め込みインジェクション）</td><td>任意有効化</td><td>RAGで取り込む文書内の悪意ある命令を検出。<b>検出にはプロンプト構築時のドキュメント区切り（delimiter）使用が必要</b>。介入ポイントにツール応答も追加。Spotlighting <span class="badge b-preview">Preview</span></td></tr>
+<tr><td>その他</td><td>—</td><td>保護素材テキスト/コード（既定オン・Customer Copyright Commitmentの適用条件）／Groundedness・PII検出 <span class="badge b-preview">Preview</span>／ブロックリスト／リクエスト単位のフィルタ切替（x-policy-id）。音声モデルには適用されない</td></tr>
+</table></div>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/content-filter" target="_blank" rel="noopener">Content filtering</a> / <a href="https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/default-safety-policies" target="_blank" rel="noopener">Default Guardrail policies</a></p>
+
+<h3>16-3. コスト設計 — 「トークン費は小さく、固定費と統制が本丸」</h3>
+<h4>社員500名チャット利用の月額試算モデル（本調査の机上計算。実測前の目安）</h4>
+<div class="tblwrap"><table>
+<tr><th>前提</th><th>月間トークン</th><th>GPT-5-mini（$0.25/$2.00）</th><th>GPT-4o-mini（$0.15/$0.60）</th><th>全量GPT-5（$1.25/$10）</th></tr>
+<tr><td>標準: 500名×5往復/日×（入力2,000＋出力500tk）×20営業日</td><td>入力100M＋出力25M</td><td><b>月$75 ≒ ¥1.1万</b></td><td>月$30</td><td>月$375 ≒ ¥5.6万</td></tr>
+<tr><td>ヘビー: 20往復/日×（入力4,000＋出力1,000tk）</td><td>入力800M＋出力200M</td><td>月$600 ≒ ¥9万</td><td>—</td><td>月$3,000 ≒ ¥45万</td></tr>
+</table></div>
+<ul>
+<li>実務では全員毎日利用の想定は過大で、実効利用率2〜3割に落ちる事例が多くさらに下振れ。<b>会話履歴の持ち回りで入力トークンは想定の2〜5倍に膨らみやすい</b>——履歴トリミングとプロンプトキャッシュ設計が試算精度を左右。</li>
+<li><b>支配項は固定費</b>: APIM・ホスティング（App Service等）・Log Analytics取り込み・RAG時のAI Search。「$4見積り→$1,906実請求」の主因も未使用Fine-tunedモデルのホスティング費（第14章）。</li>
+<li><b>PTU vs 従量</b>: PTUはGlobal $1/PTU時・月次予約$260/PTU・最小15PTU→<b>月次予約でも下限月$3,900</b>。損益分岐は「月1.5〜2億トークン＋持続利用率が高い場合」が目安（24時間365日で約86%の持続利用率がないとPAYGが安いとの試算も）。<b>500名規模の社内チャットはPAYG＋クォータ管理が定石</b>。まず30〜60日のPAYG実測テレメトリで判断。<span class="badge b-comm">コミュニティ</span>試算</li>
+<li><b>最適化レバー5点</b>（公式機能の範囲）: ①既定モデルをmini/nano級に（高性能モデルは用途申請制。単価差5〜50倍）②セマンティックキャッシュ③システムプロンプト共通化・先頭固定でキャッシュ入力単価を活用④非対話バッチはBatch APIで50%引き⑤部門別トークンクォータ（llm-token-limit月次）で予算超過を入口で防ぐ。</li>
+<li><b>統制ルール化推奨</b>: Fine-tuning既定禁止・デプロイ定期棚卸し・予算アラート（通知のみなので自動停止はクォータかAutomation自作で）。</li>
+</ul>
+
+<h3>16-4. シャドーAI対策とガイドライン雛形</h3>
+<ul>
+<li><b>Microsoft公式の3レンズ</b>: ①ネットワーク=Defender for Cloud AppsのクラウドディスカバリーでAI SaaS利用検出・承認/ブロック ②デバイス=Intune検出アプリ＋Defender脆弱性管理 ③データ=<b>Purview DSPM for AI</b>でChatGPT等サードパーティAIへの機密送信を可視化。E5系/アドオンの要否が導入論点。<b>「公式に使える社内AIの提供」自体がシャドーAIの受け皿</b>という建付けが提案の定石。<span class="badge b-official">公式</span> <a href="https://learn.microsoft.com/ja-jp/security/security-for-ai/discover" target="_blank" rel="noopener">Learn: Discover AI apps</a></li>
+<li><b>ガイドライン雛形（無償）</b>: JDLA「生成AIの利用ガイドライン」（事実上の標準雛形。2025-09に開発契約ガイドラインも追加）／東京都「AI導入・活用ガイドライン」（2026-03。<b>リスク3段階=青/黄/赤の用途別許可レベル設計が流用しやすい</b>）／政府「AI事業者ガイドライン第1.1版」（2025-03。上位参照文書）／FDUA金融生成AIガイドライン第1.2版（第11章）。</li>
+<li>運用の主流論調: ガイドライン単体では実効性がなく「<b>公式に使える環境の提供＋検出的統制（ログ・ディスカバリー）＋ガイドライン</b>」の三点セット。</li>
+</ul>
+</section>
+
+<section class="ch" id="ch17">
+<h2><span class="num">第17章</span>学習リソース集（ギャップ埋めの入口）</h2>
+<p class="lead">Azure OpenAI側のギャップを埋めるために、本調査で確認できた公式教材・アクセラレータ・良記事の所在。すべて2026-09時点で実在確認済み。</p>
+<div class="tblwrap"><table>
+<tr><th>目的</th><th>リソース</th><th>備考</th></tr>
+<tr><td>全体地図</td><td><a href="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai-agents/build-secure-process" target="_blank" rel="noopener">CAF: Build agents with Foundry and Copilot Studio</a></td><td>Foundry側スタック（Foundry IQ/ツール/ガードレール/AI Gateway/評価）の全体像。Copilot Studio経験者向けの橋渡しに最適</td></tr>
+<tr><td>API作法</td><td><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/api-version-lifecycle" target="_blank" rel="noopener">v1 API</a> / <a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses" target="_blank" rel="noopener">Responses API</a> / <a href="https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/structured-outputs" target="_blank" rel="noopener">Structured Outputs</a></td><td>2026年の標準3点セット（キーレス・ステートフル・スキーマ強制）</td></tr>
+<tr><td>APIMゲートウェイのハンズオン</td><td><a href="https://github.com/Azure-Samples/ai-gateway" target="_blank" rel="noopener">AI gateway labs（Jupyter/Bicepラボ集）</a></td><td>ポリシー単位で独立したラボ。個人サブスクリプションで順に実行可。英語。ポータルUIは画面差分が出やすいのでポリシーXML側を正とする</td></tr>
+<tr><td>社内ChatGPT UI</td><td><a href="https://github.com/microsoft/azurechat" target="_blank" rel="noopener">microsoft/azurechat</a></td><td>azd 2コマンドでデプロイ（第12章F-2）</td></tr>
+<tr><td>ゲートウェイ一括構築</td><td><a href="https://github.com/Azure-Samples/ai-hub-gateway-solution-accelerator" target="_blank" rel="noopener">AI Hub Gateway Landing Zone</a>（現名称: Citadel Governance Hub）</td><td>APIM＋EventHub＋Cosmos＋Power BI按分ダッシュボードのIaC。500名規模の初期展開にはオーバースペックの可能性</td></tr>
+<tr><td>帳票抽出</td><td><a href="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/choosing-right-ai-tool" target="_blank" rel="noopener">Choose the right AI tool for document processing</a></td><td>DI/CU/AOAI自前の公式使い分け表。第9章の原典</td></tr>
+<tr><td>日本語の構築入門</td><td><a href="https://cloud.sojitz-ti.com/blog/azure-open-ai-service/" target="_blank" rel="noopener">双日テックイノベーション: 社内ChatGPT構築</a> ほかSIer系ブログ</td><td>画面つき日本語手順。Foundryポータル刷新で画面が変わっている可能性に留意</td></tr>
+<tr><td>部門別コスト按分の実装例</td><td><a href="https://tech-lab.sios.jp/archives/52072" target="_blank" rel="noopener">SIOS: 部門別テレメトリ基盤</a></td><td>APIMなし小規模構成の日本語実装（stream_options.include_usage=trueがポイント）。サンプルコードGitHub公開</td></tr>
+<tr><td>規制の一次文書</td><td><a href="https://www.fsa.go.jp/news/r7/sonota/20260303/aidp_version1.1.pdf" target="_blank" rel="noopener">金融庁AIDP第1.1版（55頁）</a> / <a href="https://www.fisc.or.jp/document/public/file/ai_opinion_20240924.pdf" target="_blank" rel="noopener">FISC AI考察（無償）</a></td><td>リース文脈の必読2本。FISC基準本体は有償（一般3,000円）</td></tr>
+<tr><td>リース業務・新基準</td><td><a href="https://www.leasing.or.jp/studies/docs/shinkaikei20250702.pdf" target="_blank" rel="noopener">リース事業協会: 新リース会計基準と税制（借手側）</a> / <a href="https://www.tokyocentury.co.jp/jp/business/service/knowledge/flow.html" target="_blank" rel="noopener">東京センチュリー: リース契約の流れ</a></td><td>ドメイン理解の入口。第10章の原典</td></tr>
+</table></div>
+</section>
+
+<section class="ch" id="ch18">
+<h2><span class="num">第18章</span>未確認事項・訂正事項一覧</h2>
+<h3>18-1. 敵対的検証で誤りと判明し訂正した事項（refuted 4件）</h3>
+<div class="tblwrap"><table>
+<tr><th>#</th><th>初期調査の記述</th><th>訂正内容</th></tr>
+<tr><td>1</td><td>Azure AI Search L1は約$519/月</td><td><b>L1は約$2,802/月</b>（$3.839/時）、L2は約$5,604/月。Basic $97/S1 $324/S2 $1,295/S3 $2,593は正しい（東日本・Retail Prices API実測）</td></tr>
+<tr><td>2</td><td>リース物件の減価償却計算はすべてリース会社側の事務</td><td>所有権移転外ファイナンス・リース（2008年4月以後契約）は税務上売買扱いで<b>借手がリース期間定額法で償却</b>（国税庁No.5704）。貸手が償却するのはオペレーティング・リース等の自社賃貸資産のみ。償却資産税の申告納付・保険・処分事務がリース会社側という点は正しい</td></tr>
+<tr><td>3</td><td>Prompt Shieldsは2種とも任意有効化のオプションフィルタ</td><td><b>ユーザープロンプト攻撃（ジェイルブレイク）シールドは既定安全ポリシーに含まれ既定オン</b>。任意有効化なのは間接攻撃（文書埋め込み）側のみ</td></tr>
+<tr><td>4</td><td>On Your Dataの対応データソースは5種</td><td>Elasticsearch <span class="badge b-preview">Preview</span> とMongoDB Atlas <span class="badge b-preview">Preview</span> を含む<b>計7種</b>（いずれにせよ2026-10-14に本体廃止）</td></tr>
+</table></div>
+
+<h3>18-2. 一次情報で裏取りできなかった事項（採用前に要再確認）</h3>
+<ul>
+<li>2026年1月Product Termsでの「Microsoft Foundry Models (includes Azure OpenAI)」への契約上の改称（ベンダー報告のみ）。</li>
+<li>GPT-5.5/5.4/5/4.1系・埋め込みモデルの個別単価（料金集計サイト値。公式ページは動的表示のため<b>料金計算ツールで要確認</b>）。トークン課金の公式円建て定価表は存在しない。</li>
+<li>セマンティックランカー無料枠（月1,000件）超過後の単価（$1/1,000説と$5/1,000説が食い違い、公式ページはプレースホルダ表示）。</li>
+<li>「2,000席未満の組織で2026-04-15からM365 Copilot (Basic)表記」等の無償枠拡大情報（英国MSP報道のみ）。SMB向け「Business Standard/Premium with Copilot」恒久SKUの価格も一次未確認。</li>
+<li>Copilot Creditsの消費対象製品の全リスト（Work IQ APIは公式確定。Cowork/Fabric等への拡大はベンダー報道段階）。</li>
+<li>AI Builderシードクレジット削除日「2026-11-01」のLearn上の直接記載（End of AI Builderクレジットページのカレンダーとコミュニティ解説で確認。移行計画確定前にPPACの通知・公式FAQで最終確認）。</li>
+<li>MicrosoftのFISC第13版/第14版対応リファレンスとAzure OpenAI・M365 Copilot個別のFISC対応状況（公式ページは第9版ベースの記載。MS担当者への確認が必要）。</li>
+<li>信用情報（CIC/JICC照会データ）のAI利用可否に関する明文規定・当局見解（目的外利用禁止の条文からの解釈で「入力禁止が安全側」と整理したもの）。</li>
+<li>貸金業者向け監督指針の改正案（2026-03-30新旧対照表）の確定・適用時期。</li>
+<li>リース事業協会が認定個人情報保護団体か否か（確認できず。個情委の認定団体一覧で一次確認を推奨）。</li>
+<li>与信審査の実務詳細（審査項目・スコアリングモデル）は大手各社の公開情報が限定的（OA機器販売系サイトの一般論のみ）。</li>
+<li>JA三井リースの生成AI/基幹刷新PJ（求人情報ベース・公式未発表）。三井住友海上「MS-Assistant」（ベンダーメディアのまとめ記事のみ）。MUFGの「年間300万時間削減目標」（二次報道）。</li>
+<li>Copilot Studio新オーケストレーターの「性能20%向上/トークン消費50%削減」「Classic移行パスなし」（コミュニティ整理。公式発表での裏取り推奨）。</li>
+<li>Copilot Tuning移行スケジュール（メッセージセンターMC1454393の転載記事ベース。自テナントで原文確認）。</li>
+</ul>
+
+<h3>18-3. 時限性の高い日付（カレンダー登録推奨）</h3>
+<div class="tblwrap"><table>
+<tr><th>日付</th><th>イベント</th></tr>
+<tr><td>2026-09-13</td><td>Foundry IQサーバーレス（Preview）課金開始</td></tr>
+<tr><td>2026-10-01〜12-26</td><td>gpt-4o初版・o系・whisper/tts等の大量モデルリタイア（第4章）</td></tr>
+<tr><td><b>2026-10-14</b></td><td><b>Azure OpenAI On Your Data廃止</b></td></tr>
+<tr><td><b>2026-11-01</b></td><td><b>AI Builderシードクレジット全削除・アドオンEOL</b></td></tr>
+<tr><td>2026-11-30</td><td>GPT-5.6 Sol期間限定値引き終了</td></tr>
+<tr><td>2026-12</td><td>Copilot Tuning新方式GA予定</td></tr>
+<tr><td><b>2027-04-01</b></td><td><b>新リース会計基準 強制適用開始</b>（2027年4月1日以後開始事業年度）</td></tr>
+<tr><td>2027-02-09 / 2027-04-14</td><td>gpt-5系 / gpt-4.1系・gpt-4o残版リタイア</td></tr>
+</table></div>
+<p class="top-link"><a href="#toc">▲ 目次へ戻る</a></p>
+</section>
+
+</div>
+<footer>
+<p>Azure OpenAI × M365 Copilot × Power Platform 実践調査報告書（リース会社情シス参画準備・自習用）｜作成 2026-09-02｜調査: 8次元並列Web調査＋敵対的検証＋欠落補完（20エージェント・ツール呼び出し488回）。本資料は個人の学習用であり、価格・機能は2026年9月2日時点の調査値。実際の導入判断時は必ず一次情報（Microsoft Learn・Azure料金計算ツール・公式発表）で再確認のこと。円換算は特記なき限り1ドル=150円の仮定値。</p>
+</footer>
+</body>
+</html>

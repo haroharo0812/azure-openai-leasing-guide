@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>請求書・見積・経費精算 実装調査報告書 — 複雑実装例・効率化・トラブルシューティング</title>
+<style>
+:root{
+  --ink:#1f2430; --sub:#5a6270; --line:#dde1e8; --bg:#f2f4f7; --card:#ffffff;
+  --accent:#166534; --accent2:#0f5fa8; --warn:#b45309; --danger:#b3261e;
+  --chip-official:#0b7a5c; --chip-vendor:#0f5fa8; --chip-media:#b45309; --chip-comm:#7c3aed; --chip-unv:#6b7280;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:15px}
+a{color:#0f5fa8;text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px 80px}
+header.hero{background:linear-gradient(135deg,#0b2e13 0%,#166534 55%,#0f5fa8 100%);color:#fff;padding:44px 18px 38px;margin-bottom:26px}
+header.hero .inner{max-width:1120px;margin:0 auto}
+header.hero h1{font-size:26px;margin:0 0 10px;line-height:1.45}
+header.hero p{margin:4px 0;opacity:.92;font-size:13.5px}
+.meta-chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.meta-chips span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;font-size:12px}
+section.ch{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 30px;margin-bottom:26px;scroll-margin-top:16px}
+h2{font-size:21px;border-left:6px solid var(--accent);padding-left:12px;margin:4px 0 16px;line-height:1.4}
+h2 .num{color:var(--accent);font-size:13px;display:block;letter-spacing:.08em}
+h3{font-size:16.5px;margin:26px 0 10px;padding:6px 10px;background:#edf5ee;border-radius:6px;border-left:4px solid var(--accent)}
+h4{font-size:15px;margin:18px 0 8px;color:#0b2e13}
+p{margin:8px 0}
+ul,ol{margin:8px 0;padding-left:24px}
+li{margin:4px 0}
+.lead{font-size:15px;color:#33404f;background:#f4f8f4;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0 16px}
+.tblwrap{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff}
+th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left}
+th{background:#eef4ef;font-size:12.5px;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfd}
+td .small,p .small,li .small{font-size:12px;color:var(--sub)}
+.badge{display:inline-block;border-radius:4px;padding:1px 8px;font-size:11px;color:#fff;font-weight:600;white-space:nowrap;vertical-align:1px;margin-right:4px}
+.b-official{background:var(--chip-official)}
+.b-vendor{background:var(--chip-vendor)}
+.b-media{background:var(--chip-media)}
+.b-comm{background:var(--chip-comm)}
+.b-unv{background:var(--chip-unv)}
+.b-verified{background:#155e2f}
+.b-fixed{background:var(--danger)}
+.b-preview{background:#8a5a00}
+.note{background:#fff8e6;border:1px solid #f0d488;border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13.5px}
+.note.red{background:#fdf0ef;border-color:#e6b1ac}
+.note.green{background:#eef8f2;border-color:#a9d8bd}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px;margin:8px 0}
+.toc a{display:block;background:#f4f8f4;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px;color:var(--ink)}
+.toc a:hover{background:#e8f1e9;text-decoration:none}
+.toc a b{color:var(--accent);margin-right:8px;font-size:12px}
+.excard{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 16px}
+.excard .hd{background:#0b2e13;color:#fff;padding:9px 14px;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.excard .hd .lv{font-size:11px;background:rgba(255,255,255,.2);border-radius:999px;padding:2px 10px;font-weight:600;white-space:nowrap}
+.excard .bd{padding:12px 16px}
+.excard dl{margin:0;display:grid;grid-template-columns:92px 1fr;gap:4px 10px;font-size:13.5px}
+.excard dt{font-weight:700;color:#0b2e13;white-space:nowrap}
+.excard dd{margin:0}
+.src{font-size:12px;color:var(--sub);margin-top:6px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.flow .step{background:#edf5ee;border:1px solid #bcd7c1;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;color:#0b2e13}
+.flow .arr{color:var(--accent);font-weight:700}
+code{background:#eef4ef;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:12.5px}
+footer{max-width:1120px;margin:0 auto;padding:8px 18px 40px;color:var(--sub);font-size:12px}
+@media print{ body{background:#fff} section.ch{border:none;padding:8px 0} header.hero{background:#0b2e13} }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="inner">
+    <h1>請求書・見積・経費精算 実装調査報告書<br>複雑実装例・業務効率化・トラブルシューティング（リース会社情シス編）</h1>
+    <p>SharePointリスト＋Power Automate（クラウド＋PAD）＋Office Scripts＋AI Builder／Document Intelligence／Azure OpenAI で3業務を内製するための設計材料。制度レイヤー（電帳法・インボイス）と運用トラブル7類型を含む。</p>
+    <div class="meta-chips">
+      <span>作成日: 2026-09-03</span>
+      <span>調査方式: 5次元並列Web調査＋敵対的検証＋欠落補完（計13エージェント・342回照合）</span>
+      <span>検証: 主要主張30件（confirmed 22 / refuted 5 / unverified 3）</span>
+      <span>シリーズ第3弾（第1弾=AOAI全18章 index.html／第2弾=4技術 sp-pad-officescripts.html）</span>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+
+<section class="ch" id="toc">
+<h2><span class="num">目次</span>全7章</h2>
+<div class="toc">
+<a href="#ch1"><b>01</b>3業務の全体地図とリース会社固有の読み替え</a>
+<a href="#ch2"><b>02</b>請求書業務（受領AP／発行AR）</a>
+<a href="#ch3"><b>03</b>見積業務（見積作成／見積書データ化）</a>
+<a href="#ch4"><b>04</b>経費精算系（内製とSaaSの境界）</a>
+<a href="#ch5"><b>05</b>制度レイヤー — 電帳法・インボイス【重要訂正あり】</a>
+<a href="#ch6"><b>06</b>運用トラブルシューティング集（7類型）</a>
+<a href="#ch7"><b>07</b>検証での訂正・未確認事項一覧</a>
+</div>
+<div class="note red"><b>⚠ 本調査での最重要訂正</b>インボイス経過措置（免税事業者等からの仕入れ）は<b>令和8年度税制改正により2026年10月1日から「70%控除」</b>となる（<b>50%ではない</b>）。80%が2026-09-30で終了する点は変わらないが、以後は70%（2年）→50%（2年）→30%（1年）→2031-10以後0%へ緩和・延長された。Web上には改正前の「50%」情報が大量に残存している。国税庁「令和8年度税制改正特集」で確認済み <span class="badge b-official">公式</span>。詳細は<a href="#ch5">第5章</a>。</div>
+</section>
+
+<section class="ch" id="ch1">
+<h2><span class="num">第1章</span>3業務の全体地図とリース会社固有の読み替え</h2>
+<p class="lead">3業務とも共通の型は「<b>受付 → 抽出 → 照合・チェック → 承認 → 後工程（仕訳・支払・帳票）</b>」。技術の割り当ても共通で、受付台帳=SPリスト、オーケストレーション=クラウドフロー、抽出=AI Builder/DI/AOAI、Excel整形・計算=Office Scripts、基幹入力・文字コード変換=PAD。</p>
+<div class="tblwrap"><table>
+<tr><th>工程</th><th>担当技術</th><th>3業務での中身</th></tr>
+<tr><td>受付</td><td>共有メールボックス／スキャンフォルダ／Forms／SPリスト</td><td>請求書=受領専用アドレスに一元化（二重払い防止の第一歩）／見積=依頼受付／経費=申請フォーム</td></tr>
+<tr><td>抽出</td><td>AI Builder（請求書・領収書）／DI／Content Understanding／AOAI＋Structured Outputs</td><td>信頼度スコアで自動処理と人手確認を振り分け（公式パターンは0.65分岐）</td></tr>
+<tr><td>照合・チェック</td><td>SPリスト／Dataverse＋フロー</td><td>請求書=三点照合・登録番号照合・重複検知／見積=料率マスタ／経費=規程チェック・重複領収書</td></tr>
+<tr><td>承認</td><td>Approvals（＋Approvals Kit）</td><td>金額別マトリクス・差し戻し・タイムアウト対策（第6章）</td></tr>
+<tr><td>後工程</td><td>Office Scripts／PAD</td><td>仕訳CSV・全銀FBデータ・帳票PDF・基幹入力</td></tr>
+</table></div>
+<h3>リース会社固有の読み替え（前提知識） <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>AP側（支払）が特殊</b>: ファイナンス・リースは三者構造で、ユーザー検収の「物件借受証」受領＝リース開始＝サプライヤーへ物件代金一括支払い。一般企業の3-way matchは<b>「売買契約（発注）×物件借受証（検収）×サプライヤー請求書」の照合</b>に置き換わる。照合キーは契約番号・物件番号。借受証自体が紙/FAXならこれもOCR対象。</li>
+<li><b>AR側（請求）は口座振替が慣行</b>: 月額リース料は原則請求書を発行しない（リコーリース公式FAQ等）。内製の自動化対象は①口座振替データ生成・消込 ②再リース満了管理→「通知書兼請求書」の自動生成・送付 ③スポット請求（規定損害金・解約金等）のPDF発行、が中心。</li>
+<li><b>基幹の見積ロジックは業界パッケージ側にあることが多い</b>（BIPROGY「Lease Vision」等が引合・見積〜満了・処分をカバー）→情シスの内製余地は「受付・ドラフト・承認・帳票・連携前処理」の周辺領域になる可能性が高い。着任後の最初の確認事項。</li>
+</ul>
+</section>
+
+<section class="ch" id="ch2">
+<h2><span class="num">第2章</span>請求書業務（受領AP／発行AR）</h2>
+
+<h3>2-1. 抽出技術の3択（すべて日本語対応を一次情報で確認済み） <span class="badge b-verified">検証済</span></h3>
+<div class="tblwrap"><table>
+<tr><th>技術</th><th>日本語・抽出内容</th><th>制限・課金</th><th>向く場面</th></tr>
+<tr><td>AI Builder請求書処理（prebuilt）</td><td>日本語（日本）正式対応。ヘッダ系＋<b>TaxDetails（税率別金額=8%/10%混在の区分把握に使える）</b>＋PaymentDetails（口座）＋Items明細行、全て信頼度スコア付き</td><td>JPEG/PNG/PDF・20MB・PDF先頭2,000頁。<b>環境ごと360回/60秒</b>。2026-11以降はCopilot Credits前提</td><td>Power Platform内で完結・人手確認UI（Power Apps）との親和性。第一候補</td></tr>
+<tr><td>Document Intelligence prebuilt-invoice v4.0</td><td>日本語（ja）・<b>JPY正式対応</b>（38言語）。AI Builderの基盤で抽出能力はほぼ共通</td><td>$10/1,000頁（≒1頁1.5円）・F0=月500頁無料。Azure課金でクレジット体系から独立</td><td>大量処理（月数千枚〜）・独自アプリ組込み</td></tr>
+<tr><td>Content Understanding prebuilt-invoice</td><td>GA（API 2025-11-01）。信頼度＋<b>出典グラウンディング</b>付き、自然言語スキーマのカスタム抽出可、ja-JP正規化</td><td>本番は「アナライザーの安定コピー作成」が公式推奨（APIバージョン間で定義変更あり得る）</td><td>請求書以外（借受証・検収書・契約書）への横展開・非定型</td></tr>
+</table></div>
+
+<h3>2-2. 受領（AP）標準アーキテクチャ — 複雑実装例</h3>
+<div class="flow">
+<span class="step">受領専用メールボックス/スキャンフォルダ</span><span class="arr">→</span>
+<span class="step">添付をSPライブラリ保存</span><span class="arr">→</span>
+<span class="step">AI Builder請求書処理で抽出</span><span class="arr">→</span>
+<span class="step">発注・検収リストと三点照合＋登録番号照合＋重複検知</span><span class="arr">→</span>
+<span class="step">低信頼度・不一致のみ確認キュー（Power Apps）</span><span class="arr">→</span>
+<span class="step">Approvals承認</span><span class="arr">→</span>
+<span class="step">仕訳CSV→会計システム／支払データ</span>
+</div>
+<ul>
+<li><b>信頼度分岐（公式パターン3種）</b> <span class="badge b-verified">検証済</span>: ①prebuiltで抽出→特定フィールドの<b>信頼度0.65未満ならカスタムドキュメント処理モデルへフォールバック</b> ②高頻度取引先（上位20社等）はカスタムモデル先行→0.65未満でprebuiltへ ③prebuiltにないフィールドはベンダー名分岐でカスタムモデル追加呼び出し。リース会社は取引先が固定的なため③②が効きやすい。prebuiltは常に<b>生OCR全文（DetectedText）</b>も返すため、明細崩れ時の最終手段は全文からの文字列検索・AOAI再構造化。</li>
+<li><b>税率混在の検算</b>: OCR値は参考情報とし、フロー内で「Σ(税率別税額)=TotalTax」「SubTotal+TotalTax=InvoiceTotal」の整合チェック→不一致のみ人手確認。端数処理は発行者ごとに異なるため自動判定を過信しない。<span class="badge b-comm">コミュニティ</span>（税理士実務）</li>
+<li><b>二重払い防止</b>: 受領チャネルの一元化＋「取引先×請求書番号×金額」複合キーの重複チェック（再発行版の表記ゆれは金額＋日付近似の二次チェック）＋二重承認。<span class="badge b-vendor">ベンダー</span></li>
+<li><b>定量効果の相場</b>: AI-OCR導入で月間帳票処理250時間→約5時間（修正必要は3%まで低減）・製造業で月35〜40時間→確認のみ、SaaS事例でTOKIUM年450時間削減等。<b>手書き・FAXの精度は85〜92%が現実的水準（活字99%前後）</b>で「入力8〜9割削減＋確認残存」が自社構築の上限目安。<span class="badge b-vendor">ベンダー</span></li>
+</ul>
+<div class="note red"><b>⚠ 出典の注意</b>Microsoft公式リファレンスアーキテクチャ「AI Builderでドキュメント処理を合理化」ページは<b>2026-09時点で削除済み</b>（検証で確認）。設計書の典拠には現存する<a href="https://learn.microsoft.com/ja-jp/ai-builder/prebuilt-invoice-processing" target="_blank" rel="noopener">prebuilt-invoice-processingページ</a>（フォールバックのフロー図付き）を使うこと。</div>
+
+<h3>2-3. 適格請求書 登録番号の自動照合（国税庁Web-API） <span class="badge b-official">公式</span></h3>
+<ul>
+<li>無償・要アプリケーションID（<b>国税庁の承認必須</b>・検証環境あり）。3機能: 登録番号指定（<b>1リクエスト最大10件</b>）／期間指定の差分／番号＋日付指定。応答はJSON/XML/CSV。<b>User-Agentヘッダ未設定はエラー</b>（公式FAQ）。アクセス制限あり（詳細非公開）→大量照合は<b>全件ダウンロードファイル＋差分APIの組合せが定石</b>。</li>
+<li>実装の型: 正規表現でT+13桁の形式チェック→API照会（history=1で登録・取消・失効年月日を取得し<b>取引年月日と突合</b>）→公表氏名と請求書記載名の突合→NGのみTeams通知。新規取引先登録時＋月次失効チェックの2系統。</li>
+<li>HTTPアクション=Premium。実装記事（クラウドフロー編・PAD編）は2023年時点のためAPIバージョン値は最新仕様書（第一編1.5版）で要確認。</li>
+</ul>
+
+<h3>2-4. 会計システム連携の3方式 <span class="badge b-vendor">ベンダー</span>＋<span class="badge b-official">公式</span></h3>
+<div class="tblwrap"><table>
+<tr><th>会計システム</th><th>推奨連携</th><th>要点</th></tr>
+<tr><td>勘定奉行クラウド</td><td>奉行APIコネクト or <b>CSV＋自動連携エージェント</b></td><td>「指定フォルダーにCSVを保存するだけでスケジュール受入」→フローで仕訳CSV生成→フォルダ配置の疎結合が組みやすい。外部開発者のAPI直接利用条件はOBC要確認</td></tr>
+<tr><td>OBIC7</td><td>汎用データ受入CSV＋EAI（ASTERIA等）</td><td>公開REST API情報が乏しく環境依存。他社SaaSは「OBIC7仕訳出力設定」を製品化しており同形式CSVをフローで生成→PADで受入操作が現実解</td></tr>
+<tr><td>SAP</td><td><b>認定SAP ERPコネクタ（BAPI/RFC）が本命</b>、画面操作のみPAD</td><td>Microsoft公式「RPA SAPプレイブック」あり。抽出→マスタ事前検証→BAPI伝票登録が上策、GUI操作RPAは画面変更に脆弱</td></tr>
+</table></div>
+<p>優先順位は<b>API &gt; CSV自動受入 &gt; RPA（UI入力）</b>。CSV手渡しは属人化、RPAは画面変更リスク。「フロー→共有フォルダCSV→会計側自動受入」が保守性と職務分掌の両面で無難。</p>
+
+<h3>2-5. 支払データ（全銀フォーマット）の役割分担 <span class="badge b-official">公式</span>＋<span class="badge b-comm">コミュニティ</span></h3>
+<ul>
+<li>総合振込FBデータ=<b>120バイト固定長×4レコード種別（ヘッダ1/データ2/トレーラ8/エンド9）・半角のみ・Shift-JIS系</b>。全項目半角のため「文字数=バイト数」が成立し、桁計算はOffice Scriptsで安全に実装できる。真の難所は<b>受取人名の全角→半角カナ正規化</b>（濁点分離・変換テーブル）と使用不可文字検証・銀行別の改行/EOF仕様。</li>
+<li><b>文字コードの役割分担が核心</b>: クラウドフローはUTF-8しか扱えず（Shift-JIS生成不可・Microsoft Japanサポートブログ明言）、Office ScriptsにもTextEncoder不可＋ファイル出力APIなし。→<b>「Office Scriptsでレコード組立→UTF-8保存→PADの『テキストをファイルに書き込む』（エンコード=システムの既定値=CP932）で変換書出」</b>が現実解。PADの既定エンコードはUnicode(UTF-16)なので必ず変更。「ベータ: UTF-8を使用」が有効な端末では既定値がUTF-8になる罠あり。</li>
+<li>IBへの投入・振込実行そのものは人手に残す設計が無難（規約・証明書運用）。<b>給与合算払いにすれば全銀データ生成自体を省略できる</b>（経費精算側のテク）。固定長全銀は次期全銀システムの段階移行方針転換により当面現役（陳腐化リスク低）。</li>
+</ul>
+
+<h3>2-6. 発行（AR）側</h3>
+<ul>
+<li><b>Wordテンプレート差し込み＋PDF変換が標準</b>（Word Online (Business)コネクタ=Premium）: 明細行は繰り返しセクションコンテンツコントロール＋Select操作の配列渡し。制限: 入力10MB・変換2分・100呼/60秒・リッチテキスト/日付選択/チェックボックス非対応・<b>MFA条件付きアクセス下で「テンプレートの設定」アクション不可・秘密度ラベル付きファイル変換不可</b>。</li>
+<li><b>日本語の文字化けは公式既知の問題</b>: 游明朝等のPUA（私用領域）文字はフォント埋め込みが必要→テンプレートは標準グリフ範囲のフォントに統一・機種依存文字回避。<span class="badge b-verified">検証済</span></li>
+<li>無償代替: <b>OneDrive for Businessコネクタ（標準）の「ファイルの変換」でPDF化</b>——差し込みをOffice Scripts（Excelテンプレート）で行えばE3範囲で帳票出力が完結（表現力はWord方式より低下）。</li>
+<li>電子送付・郵送代行は楽楽明細（Web/メール/郵送/FAX切替＋API）・BtoBプラットフォーム請求書（OAuth2.0 API・郵送代行）が主要選択肢で、勘定奉行と公式API連携あり。</li>
+</ul>
+</section>
+
+<section class="ch" id="ch3">
+<h2><span class="num">第3章</span>見積業務（見積作成／見積書データ化）</h2>
+<p class="lead">見積業務は(a)顧客向けリース料見積の作成と(b)サプライヤー見積書の受領・データ化の両面。(b)は業界先行事例（三菱HCキャピタル×LayerX）が「数十年来の課題の解決」と位置づけた本丸領域。</p>
+
+<h3>3-1. リース料見積の業務ロジック（業界標準） <span class="badge b-verified">検証済</span></h3>
+<ul>
+<li><b>月額リース料＝（物件価格＋金利＋固定資産税＋保険料＋管理費・利益）÷リース期間月数</b>——リース事業協会（業界団体一次情報）に算式が明記。内製アプリの入力/マスタ設計はこの5要素と整合させる。</li>
+<li><b>リース料率＝月額リース料÷物件価格×100</b>（金利とは別概念。契約後は金利情勢の影響を受けない——SFIリーシング公式FAQ）。料率は調達金利・物件・与信・残価で変動するため、<b>料率マスタには適用開始日・終了日（有効期間）を持たせ、見積レコードに「適用料率のスナップショット」を保存</b>して後から再現可能にする（更新反映漏れの構造的予防。本調査の設計整理 <span class="badge b-unv">未確認</span>=リース業固有の公開トラブル事例は見当たらず予防設計として提示）。</li>
+</ul>
+
+<h3>3-2. (a) 見積作成アプリの内製構成（定石と落とし穴）</h3>
+<div class="excard"><div class="hd">実装例: Power Apps＋親子リストの見積作成・承認・帳票<span class="lv">★★</span></div><div class="bd"><dl>
+<dt>構成</dt><dd>見積ヘッダーリスト＋見積明細リストの親子構成（公式Northwindチュートリアルの詳細ギャラリーパターン）＋料率マスタ・物件区分マスタ→採番→金額別段階承認→Wordテンプレ帳票→ステータス更新</dd>
+<dt>採番</dt><dd>SPリストに自動採番機能なし。「既存最大値+1」フローは<b>同時実行で重複する</b>ため、①トリガー同時実行制御=並列度1で直列化 ②システム採番で一意なID列を表示用番号に変換 ③Dataverseならオートナンバー列（同時実行でも重複しない）のいずれか</dd>
+<dt>版管理</dt><dd>「親番号＋枝番」方式（再見積は枝番のみ増加）＋版数・提示日を明示列で保持（リストのバージョン履歴だけでは「どの版を顧客に出したか」を追えない）。承認履歴は別リストに追記——再申請で上書きされると監査証跡が消える</dd>
+<dt>承認</dt><dd>金額条件分岐＋順次承認はApprovalsの標準機能。差し戻しはステータス列の状態機械（申請中/差戻し/再申請/完了）＋トリガー条件で再走。<b>30日タイムアウト対策が必須</b>（第6章）</dd>
+<dt>計算</dt><dd><b>リース料計算はOffice Scripts＋Excelテンプレートに委譲</b>が2025年に整理された定石: Power Automateはround系関数がなく浮動小数点誤差もあり、Power Queryは銀行家丸め既定・PADの切り捨ても独自挙動——<b>経路ごとに丸め結果が食い違う</b>ため、端数処理は検証済みExcel数式（算術丸め）の一箇所に集約。Excel実務者が検算できる統制上の利点も</dd>
+</dl><p class="src"><a href="https://learn.microsoft.com/ja-jp/power-apps/maker/canvas-apps/northwind-orders-canvas-part3" target="_blank" rel="noopener">Learn: 詳細ギャラリー（Northwind）</a> / <a href="https://zenn.dev/karamem0/articles/2025_09_19_090000" target="_blank" rel="noopener">Zenn: 複雑計算のOffice Scripts委譲</a></p></div></div>
+<ul>
+<li><b>Excelを計算エンジンにする場合の重大注意</b>: 複雑数式＋大量行の再計算でコネクタがタイムアウトし、<b>再試行ポリシーによりデータが複数回挿入され得る</b>（公式既知の制限）。計算モード手動化・数式簡素化・同時アクセス排除が公式対策。共有テンプレートブック1本を全員で叩く設計は6分ロック・競合の点でも不可——<b>案件ごとに一時コピーを作って計算→結果取得後に削除</b>。</li>
+<li>帳票出力は第2章2-6と同じ（Wordテンプレ=Premium／OneDrive変換=無償の二択、PUAフォント問題）。</li>
+</ul>
+
+<h3>3-3. (b) サプライヤー見積書のデータ化（AI抽出の本丸）</h3>
+<ul>
+<li><b>DIに「見積書」専用prebuiltは存在しない</b> <span class="badge b-official">公式</span>——選択肢は①請求書モデルの流用（見積書は発注書・販売注文に様式が近く一定の抽出が期待できる）②カスタム抽出モデル ③<b>Layout＋LLM（セマンティックOCR）</b>。リース特有の項目（耐用年数判定に使う物件名・型番の正規化）は③が本命。</li>
+<li><b>三菱HCキャピタル×LayerX事例の中身</b> <span class="badge b-verified">検証済</span>: 年間数万件・様式バラバラの見積書のデータ化は「従来のRPA・OCRでは不可能」だった数十年来の課題→LLM型で明細抽出・物品分類・コード付与・Excelテンプレ転記・CSV変換までワンクリック化、年1.2万時間削減見込み。同日「リースソリューション」として業界横展開開始（50%削減目標）——<b>内製提案時はこの専用SaaSとの費用対効果比較が論点</b>。SMFLグループも自社開発AI-OCR（easyocr）で見積書・請求書を扱う。</li>
+<li><b>公式リファレンス実装</b>: <a href="https://github.com/Azure-Samples/ARGUS" target="_blank" rel="noopener">Azure-Samples/ARGUS</a>（DI＋GPT Visionハイブリッド・精度評価ツール内蔵）と<a href="https://github.com/Azure-Samples/azure-ai-document-processing-samples" target="_blank" rel="noopener">document-processing-samples</a>（<b>テキストのみ/画像のみ/マルチモーダルの3方式を同一帳票で比較できるノートブック</b>）——方式選定PoCの教材に最適。</li>
+</ul>
+
+<h3>3-4. AOAI×Power Automateの実装詳細（LLM抽出の技術基盤） <span class="badge b-official">公式</span></h3>
+<div class="tblwrap"><table>
+<tr><th>論点</th><th>2026年9月時点の事実</th></tr>
+<tr><td>呼び出し方式</td><td><b>HTTPアクション（Premium）でchat/completions直呼びが定石</b>。純正AOAIコネクタは json_schema不可（json_objectのみ）・画像入力不可・関数呼び出し不可のため帳票抽出には機能不足</td></tr>
+<tr><td>構造化抽出</td><td><b>Structured Outputs</b>: response_format=json_schema＋strict:true（スキーマ厳格準拠を保証。旧JSONモードは「有効なJSON」保証のみ）。制約: 全フィールドrequired（任意はnullユニオン）・additionalProperties:false・最大100プロパティ/5階層・<b>minLength/pattern等の検証キーワード不可→金額桁・日付形式の検証はフロー後段/Office Scriptsで実装</b></td></tr>
+<tr><td>レート制限</td><td>TPM（受信時に「プロンプト推定＋max_tokens」で見積加算）×RPM（1〜10秒窓評価=分内バーストでも429）の二重。<b>max_tokensを実応答相当（抽出なら1,000前後）に絞るだけで耐性が大きく改善</b>。429はretry-after-msヘッダ優先の指数バックオフ、Apply to each並列は1〜4に絞る。429はPA側コネクタ制限との二層で発生するため切り分けが必要</td></tr>
+<tr><td>クォータ</td><td>2026年5月からサブスクリプションTier制（Tier0〜6・自動増枠）。Tier1例: gpt-4.1-mini Global=5,000 RPM/5M TPM——帳票バッチ用途なら初期枠で十分</td></tr>
+<tr><td>データレジデンシー</td><td>保存は全タイプでリソース地理（日本）内。処理は Global=任意リージョン／APAC Data Zone=APAC内／<b>Regional Standard=日本東部内に固定可——japaneastのRegionalは gpt-4o(2024-11-20)＝Structured Outputs対応版とgpt-4.1-miniの2つのみ</b>。与信・契約情報を扱うならデプロイタイプの合意形成が必須</td></tr>
+<tr><td>キー管理</td><td>Key Vaultコネクタ（Premium）でシークレット取得→HTTPへ動的値注入。<b>両アクションで「セキュリティで保護された入力/出力」をオンにしないと実行履歴にキーが平文で残る</b>（頻出の落とし穴）。上位統制は環境変数（シークレット型）のKey Vault参照</td></tr>
+<tr><td>パース</td><td><code>first(body('HTTP')?['choices'])?['message']?['content']</code>→json()。<b>finish_reason検査を必ず実装</b>: 'length'=max_tokens不足でJSON破損、'content_filter'=フィルタ起因の空応答→人手確認キューへ退避</td></tr>
+<tr><td>コスト目安</td><td>試算（150円/USD・未検証）: DI Layout＋gpt-4.1-mini構成で<b>1頁約1.8円</b>、gpt-4o画像直読で<b>約1.4円</b>。月1,000枚(2頁)で約3,600円のオーダー。PoCでusage実測して確定 <span class="badge b-unv">未確認</span></td></tr>
+</table></div>
+<p class="small">MS社員（James Croft）の公式コミュニティ記事: 手書き・複雑レイアウトは「ページ画像＋Structured Outputs」がテキスト単独より高精度。スキーマは入力トークンを圧迫しない（文法としてキャッシュ・初回のみ前処理遅延）。日本語見積書では「画像直読 vs Layout＋テキスト」の精度・コスト比較PoCを行う価値あり。<span class="badge b-vendor">ベンダー</span></p>
+
+<h3>3-5. AOAI応用の発展形（設計参考）</h3>
+<ul>
+<li>「OCR×LLMで見積依頼から条件抽出→RAGで過去類似見積検索→ドラフト自動生成」の3段構成が公開されている（Algomatic解説）。Azure実装対応物はDI Layout＋AOAI＋Azure AI Search。見積根拠文の生成も同構成の延長——ただしリース業での公開実装事例は未確認。<span class="badge b-vendor">ベンダー</span></li>
+<li>見積依頼メールからの条件自動抽出（物件・数量・希望期間→見積アプリの下書きへ）はStructured Outputs＋メールトリガーで技術的に実現可能だが、公開実装は未確認。<span class="badge b-unv">未確認</span></li>
+</ul>
+</section>
+
+<section class="ch" id="ch4">
+<h2><span class="num">第4章</span>経費精算系（内製とSaaSの境界）</h2>
+<p class="lead">M365スタックで申請〜承認〜仕訳出力まで一通り内製可能。ただし交通費領域はSaaSが構造的に優位で、「どこまで内製するか」の線引きが設計の核心。</p>
+
+<h3>4-1. 内製フル構成（実装例）</h3>
+<div class="flow">
+<span class="step">申請（Power Apps・親子リスト）</span><span class="arr">→</span>
+<span class="step">領収書抽出（AI Builder領収書処理）</span><span class="arr">→</span>
+<span class="step">規程チェック＋科目AI判定</span><span class="arr">→</span>
+<span class="step">承認マトリクス（Approvals）</span><span class="arr">→</span>
+<span class="step">月次締め→仕訳CSV／給与合算データ</span>
+</div>
+<ul>
+<li><b>領収書抽出</b> <span class="badge b-verified">検証済</span>: AI Builder領収書処理は日本語正式対応（店舗名・取引日時・明細・小計・<b>TaxDetails</b>・合計＋<b>DetectedText全文</b>、信頼度付き）。DI prebuilt-receiptも感熱レシートja対応。注意: <b>値は全て文字列で返る（float変換必要）・複数ページ領収書非対応（最初の領収書のみ）・360回/60秒/環境</b>。精度の公式数値は非公表→信頼度分岐＋撮影ガイド（真上から・全体）＋再撮影導線が実務解。<b>iPhoneのHEIC形式は対応形式外</b>→Power Appsカメラ経由（JPEG化）かOneDrive「ファイルの変換」で吸収。</li>
+<li><b>設計定石</b>: 申請ヘッダ＋明細の親子リスト（ギャラリー入れ子は2階層まで）／<b>承認マトリクス（部署×金額帯→承認者）はリストに外部化</b>——人事異動時の更新がリスト編集で済む／状態機械はステータス列（下書き/申請中/差戻し/承認済/精算済）。順次承認・カスタム応答は公式ウォークスルーあり。<span class="badge b-comm">コミュニティ</span>（親子実装は一次情報なし・設計参考の域）</li>
+<li><b>規程チェック・科目判定</b>: 上限額・日当はマスタ突合のフロー実装。勘定科目はAI Builderプロンプト（GPT）またはAOAIで「店舗名・品目・金額→科目候補＋理由のJSON」→<b>必ず候補提示＋人の確定操作</b>とし確定履歴を蓄積。重複領収書は「申請者×取引日×金額」の突合クエリが基本——<b>生成AIによる偽造レシートの新リスク</b>（不正書類の約14%との海外レポート）は内製検知が困難で、高額明細の原本確認等の制度側手当てと組み合わせる。<span class="badge b-media">報道</span></li>
+<li><b>後工程</b>: 仕訳CSVはOffice Scripts/CSVテーブル作成＋<b>BOM付与</b> <code>concat(decodeUriComponent('%EF%BB%BF'), ...)</code>（Excelで開く場合）。Shift-JIS必須の会計システムならPAD変換（第2章2-5と同じ役割分担）。<b>精算金は給与合算払いにすると振込手数料と全銀データ生成自体を省略できる</b>——内製の後工程を大幅簡略化する定番テク。</li>
+<li><b>公式サンプルの注意</b>: 旧「経費レポート サンプルアプリ」のLearnページは削除済み（リダイレクト確認）。<b>Approvals Kit</b>（microsoft/powercat-business-approvals-kit）が委任・不在時代理・条件分岐を提供するが<b>Public Preview・英語のみ・Dataverse前提</b>。</li>
+</ul>
+
+<h3>4-2. 内製 vs 市販SaaSの境界（線引きの根拠） <span class="badge b-vendor">ベンダー</span></h3>
+<div class="tblwrap"><table>
+<tr><th>領域</th><th>内製</th><th>SaaS（楽楽精算 初期10万＋月3万円〜／Concur Standard 初期0・月2.9万円〜）</th></tr>
+<tr><td>承認ワークフロー・一般経費</td><td><b>◯ 合理的</b>（M365範囲＋AI消費分のみ・規程チェックを柔軟に作り込める）</td><td>◯（規程違反自動ブロック・証憑重複AIチェックが既製）</td></tr>
+<tr><td>交通系IC取込</td><td><b>× 現実的でない</b>（SuicaにWeb APIなし・専用端末読取が唯一の手段）</td><td>◎ Concurは専用端末タッチで自動取込（件数無制限）</td></tr>
+<tr><td>経路検索・定期区間控除</td><td>△ 駅すぱあとAPI（有償・個別見積・<b>定期控除は鉄道のみ</b>）＋開発が必要</td><td>◎ 標準装備</td></tr>
+<tr><td>法改正追従・会計/給与連携の保守</td><td>× 自社負担（電帳法・インボイス・会計ソフト別フォーマット）</td><td>◎ ベンダー追従</td></tr>
+</table></div>
+<p><b>実務的な結論</b>: 承認ワークフロー＋一般経費（少量領収書・特定部門・小口精算）は内製が合理的、交通費・出張旅費を含む全社展開はSaaS優位。「経費精算はリリース後の科目整備・承認ルール統一・利用者教育の負荷が大きく、完成度とコストでは既製品が有利な場合もある」が比較記事・SIerの共通見解——<b>内製は範囲を絞るのが定石</b>。</p>
+</section>
+
+<section class="ch" id="ch5">
+<h2><span class="num">第5章</span>制度レイヤー — 電子帳簿保存法・インボイス制度</h2>
+<p class="lead">3業務の列設計・保存場所・ワークフローを縛る制度要件。すべて国税庁・財務省・デジタル庁の一次情報で検証済み。</p>
+
+<h3>5-1. 【最重要訂正】インボイス経過措置の正しいスケジュール <span class="badge b-verified">検証済</span></h3>
+<div class="note red"><b>⚠ 「2026年10月から50%」は改正前の古い情報。</b>令和8年度税制改正で緩和・延長された（国税庁「令和8年度税制改正特集」原文確認済み）。</div>
+<div class="tblwrap"><table>
+<tr><th>期間</th><th>免税事業者等からの仕入れの控除割合</th></tr>
+<tr><td>〜2026-09-30</td><td>80%</td></tr>
+<tr><td><b>2026-10-01〜2028-09-30</b></td><td><b>70%</b>（改正前は50%とされていた）</td></tr>
+<tr><td>2028-10-01〜2030-09-30</td><td>50%</td></tr>
+<tr><td>2030-10-01〜2031-09-30</td><td>30%</td></tr>
+<tr><td>2031-10-01以後</td><td>0%（控除不可）</td></tr>
+</table></div>
+<ul>
+<li><b>新設の適用上限</b>: 「一のインボイス発行事業者以外の者からの課税仕入れ合計（税込）が年又は事業年度で<b>1億円</b>（改正前10億円）を超える場合、超えた部分は経過措置適用不可」——<b>取引先（仕入先）単位の年間累計監視という新しいシステム設計要件</b>が生じた。適用は「令和8年10月1日以後に開始する課税期間から」とされる（自社の課税期間で要確認）。</li>
+<li>実装への落とし込み: ①控除率期間マスタ（開始日・終了日・率）②仕入先マスタに適格区分・確認履歴 ③明細に課税期間キー＋適用控除率＋「経過措置の適用を受ける旨」対応列（帳簿記載要件）④免税事業者等の仕入先ごと累計集計＋閾値接近アラート（例8,000万円）。期間跨ぎ（9月末締め・10月初請求）の判定基準（検収日等）は経理と事前合意。</li>
+<li>関連: 2割特例は法人は2026-09-30の属する課税期間で終了（個人のみ「3割特例」で2年延長）——免税の仕入先（個人外注等）の登録判断に影響。</li>
+</ul>
+
+<h3>5-2. リース取引のインボイス（発行側の分岐） <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>所有権移転外ファイナンス・リース＝引渡時にリース料総額の一括インボイス交付</b>（消費税法上「資産の譲渡」。毎回の支払時交付は不要。賃借人が分割控除する場合の保存取扱いは国税庁Q&Aに明示）。<b>オペレーティング・リース＝各支払期日分についてインボイスが必要</b>（「資産の貸付け」）。→請求書発行システムは契約種別で発行タイミング・様式を分岐させる必要がある。</li>
+<li>適格請求書の記載要件6項目＋<b>端数処理は「一のインボイスにつき税率ごとに1回」のみ</b>（行単位の消費税計算・積上げ不可）——帳票生成ロジックの最重要制約。</li>
+</ul>
+
+<h3>5-3. 電子帳簿保存法（2026年時点の要件） <span class="badge b-verified">検証済</span></h3>
+<div class="tblwrap"><table>
+<tr><th>区分</th><th>要点</th></tr>
+<tr><td>電子取引データ保存（義務）</td><td>2024-01完全義務化・安定運用期。メール添付PDF・Web明細等はデータのまま保存（書面出力での代替不可）。<b>見積書もデータ授受すれば対象</b>。最新の一問一答は<b>令和8年7月版</b>（URLが変わっているので注意）</td></tr>
+<tr><td>真実性の確保</td><td>4方式の選択制。内製の定石は<b>「訂正削除防止の事務処理規程」方式（追加コストゼロ・国税庁がWordサンプル公表）</b>。システム方式(訂正削除履歴)を主張する場合は立証設計が必要</td></tr>
+<tr><td>可視性の確保</td><td>検索3要件=①取引年月日・金額・取引先で検索 ②日付/金額の範囲指定 ③2項目以上の組合せ。<b>「税務職員のDLの求めに応じる」なら②③免除</b>→初期実装は3項目検索＋エクスポートで足りる。システム概要書の備付けは自社開発プログラムの場合に限る</td></tr>
+<tr><td>猶予措置（恒久）</td><td>「相当の理由」があれば要件不充足でもデータ保存＋DL対応＋出力書面で違反とならない（事前申請不要）。ただし新規構築をこれ頼みで設計するのは不適切</td></tr>
+<tr><td>スキャナ保存（任意）</td><td>2024年緩和後の残要件=入力期間（最長約2か月＋7営業日）／タイムスタンプ<b>または</b>訂正削除履歴が残るシステムへの期間内保存の確認可能性／見読性（14インチ以上カラー等）／検索。読取品質200dpi・24bitカラー要件自体は存続（「情報の保存」義務のみ廃止）。相互関連性は重要書類（契約書・領収書・請求書）のみ。<b>一般書類（見積書控等）はグレースケール・適時入力可</b></td></tr>
+<tr><td>JIIMA認証</td><td><b>法的に不要</b>（内製は認証なしで適法）。代わりに要件対応表・システム概要書・規程を整備し自社で立証——監査法人・顧問税理士への事前説明資料が実務の定石</td></tr>
+<tr><td>改正動向</td><td>令和7年度改正: 適合システム保存の電子取引データを重加算税10%加重から除外（2027-01以後申告期限到来分から・<b>事前届出が要件</b>・適合基準にPeppol対応等）</td></tr>
+</table></div>
+
+<h3>5-4. SharePointで制度要件を満たす設計（チェックリスト） <span class="badge b-vendor">ベンダー</span>＋<span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>列設計</b>: 取引年月日（日付型）／取引金額（通貨型・税込基準を規程で統一）／取引先（マスタ参照推奨）——検索3要件の中核。推奨追加: 書類種別／授受区分／授受経路（メール・WebDL・EDI・Peppol）／登録番号／適格区分／税率区分／課税期間キー／伝票番号（スキャナ保存重要書類の相互関連性用）。<b>列の後付けは既存データ改修が重いため課税期間キーと保存区分は初期から</b>。</li>
+<li><b>ライブラリ統制</b>: バージョン管理有効＋<b>削除権限を除外したカスタム権限レベル</b>＋Purview保持ラベル（7年・繰越欠損なら10年）で削除を物理防止＋監査ログ（標準は既定180日→長期は定期エクスポート退避）。SharePointの弱点は「完全削除」の統制（ごみ箱93日で消失）——権限＋保持ポリシーの併用が必須。</li>
+<li><b>ワークフロー</b>: 列入力はAI Builder/DIで自動転記＋人手確認（<b>列入力漏れが最大の運用リスク</b>）。訂正=新版アップロード＋理由記録、削除=論理削除（ステータス列）。スキャナ保存は受領日からの経過日数を自動判定しアラート。</li>
+<li><b>Peppol（JP PINT）</b>: デジタル庁がJapan Peppol Authority、Ver.1.1.3（2026-06）。認定SP33社（2025-05時点）・自治体事例増加中だが中小への普及は道半ば。内製では「受領した構造化データを電子取引保存経路で保存できる」形にしておくと将来対応が容易。自前Peppol接続は作らず認定SP経由が前提。</li>
+</ul>
+</section>
+
+<section class="ch" id="ch6">
+<h2><span class="num">第6章</span>運用トラブルシューティング集（7類型）</h2>
+<p class="lead">「作った後に何で困るか」の類型集。事象→原因→対処の形で、面談・設計レビューでの即答用に整理。</p>
+
+<h3>類型1: OCR運用 — 「全件目検に戻る二度手間化」</h3>
+<ul>
+<li><b>失敗の構図</b>: 信頼度分岐を設計せず全件を人が再確認→「かえって手間が増えた」。定着の条件は「ゼロから入力」を「AI出力の確認・修正」に変えること＋低信頼度のみフラグを立てる運用設計。<span class="badge b-vendor">ベンダー</span></li>
+<li><b>分岐の根拠値</b>: 公式パターンは0.65でフォールバック（第2章）。海外実装例では「自動受入≥0.92／人手確認≥0.70／手入力&lt;0.70」の3レーン＋<b>フィールド種別でしきい値を変える</b>（金額・税計算0.95、ベンダー名0.88）＋約500文書ごとに実績で再調整、という校正ループが提示されている。<span class="badge b-comm">コミュニティ</span> <span class="badge b-fixed">訂正済</span>（初期調査の「0.8開始が相場」「90%分岐が標準」は出典と不一致だったため上記に差し替え）</li>
+<li>精度が出ない帳票: カスタムモデルの<b>コレクション=同一レイアウトのグループ（レイアウトごとに1コレクション・最低5サンプル・最大200）</b>で追加学習（公式）。取引先への様式統一依頼は現実に難しく、Peppol対応分は自動取込＋紙/PDFはAI-OCRの受領チャネル別レーン設計が現実解。</li>
+</ul>
+
+<h3>類型2: 承認 — 「30日で静かに死ぬ・委任がない」</h3>
+<ul>
+<li><b>タイムアウト</b>: フロー実行は最大30日（承認の待機含む）で、承認ページには「28日」の記載もあり——<b>設計上は28日を上限と見るのが安全</b>。タイムアウト後も承認はアクションセンターに残存し「誰も待っていない承認」化（手動削除が必要・公式既知の問題）。3段防御=①依頼文に失効明記＋20日目自動催促 ②承認アクションにタイムアウト（P7D等）＋has timed out分岐でエスカレーション ③長期案件のみDo Until監視。<b>承認待ち状態はリストのステータス列で持ち、フローの生存に依存しない設計</b>。</li>
+<li><b>委任機能なし</b>: 再割り当ては承認者本人しかできない。公式の解はApprovals Kit（不在→代理→バックアップ代理→既定承認者の解決ロジック内蔵・<b>Preview/英語/Dataverse前提</b>）、自作の解は不在マスタ参照で宛先差し替え。</li>
+<li><b>その他公式既知の問題</b>: ゲスト承認者はライセンス必須・招待未承諾ゲストは承認者から自動除外／Teamsカードは他経路応答で状態不整合／カスタム応答×全員承認は宛先多数で失敗し得る／Do Until内の承認は全結果（承認/却下/キャンセル）を処理しないと無限ループ。</li>
+<li><b>承認履歴は必ずリスト側へ永続化</b>——フロー実行履歴は約28〜30日で消える。差し戻しはステータス列の状態機械＋トリガー条件で再走（第3章）。</li>
+</ul>
+
+<h3>類型3: スロットリング — 「月末に429」</h3>
+<div class="tblwrap"><table>
+<tr><th>制限</th><th>値</th><th>対処</th></tr>
+<tr><td>SharePointコネクタ</td><td>600呼/60秒・<b>接続単位（フロー間で合算）</b></td><td>サービスアカウント1接続の使い回しが月末429の典型原因→接続分散・$batch・「1時間に10件ずつ」のあえて遅い設計（公式推奨）</td></tr>
+<tr><td>Excel Online (Business)</td><td>約100呼/60秒</td><td>行単位の「行の追加」をやめOffice Scriptsの配列一括書込へ</td></tr>
+<tr><td>Outlook</td><td>300呼/60秒＋<b>メールボックス送信30通/分・1万宛先/日</b></td><td>全社一斉通知はTeams投稿・ダイジェスト化で回避</td></tr>
+<tr><td>AI Builderドキュメント処理</td><td><b>360呼/60秒/環境</b></td><td>月末一括処理はキュー化して処理レート固定</td></tr>
+<tr><td>Approvals</td><td>承認作成50回/60秒/フロー</td><td>月次締め直後の一斉依頼はバッチ分割</td></tr>
+</table></div>
+<p>恒常的なスロットリングは<b>14日でフロー自動オフ</b>。根本解はProcessライセンスによる専用キャパシティ化か、業務側との締め日分散交渉。実行キューは「並列度+10」が上限で、超過が長引くとトリガーが欠落し得る（=「実行されなかった申請」の原因）。</p>
+
+<h3>類型4: フロー停止事故 — 「昨日まで動いていたのに」</h3>
+<ul>
+<li><b>退職者の接続失効</b>が最頻出: 共同所有者追加だけでは不十分で、<b>各アクションの接続（ソリューションなら接続参照）をサービスアカウントへ付け替えるまでがワンセット</b>。オフボーディングチェックリスト化（①共同所有者→②接続付け替え→③接続参照確認→④主所有者設定→⑤テスト実行）。</li>
+<li>エラー継続14日で自動オフ／90日未トリガーで停止対象（Premium所有者除く）——<b>月末しか動かない締めフローが「エラー放置14日」で勝手にオフ</b>は典型例。PPACのMonitor（除外なしの全失敗表示）で監視。</li>
+<li><b>PADがDataverse容量を消費する</b>（フロー定義等をWorkflowBase系テーブルに保存）＋承認レコードも蓄積→既定環境の容量逼迫の一因。承認履歴の転記→定期削除ポリシーを最初に決める。<span class="badge b-comm">コミュニティ</span></li>
+</ul>
+
+<h3>類型5: リスト台帳 — 「1〜2年後に一斉不調」</h3>
+<ul>
+<li>請求書台帳は月次で確実に積み上がる→<b>5,000件しきい値対策（インデックスは超える前に作成・年度別分割・アーカイブ移送）を設計段階で決めておかないと、稼働1〜2年後にビュー・アプリ・フローが一斉に不調</b>になる。全件処理は改ページ10万件→ID gt変数のDo Untilで最大30万件。</li>
+<li>同時書き込みの<b>ETag競合（409）</b>: 並列度1・Apply to each逐次化・書き込み専用フロー1本にキュー経由で集約が根本対策（IF-MATCH:*は上書きリスクと引き換え）。</li>
+<li>誤削除: ごみ箱2段で計93日（容量超過時はそれ以前に消える）。<b>純正の一括バックアップ機能はない</b>→重要台帳は夜間の定期エクスポート（CSV退避）を自前運用。会計証跡を兼ねる場合は電帳法の保持要件と併せて設計。</li>
+</ul>
+
+<h3>類型6: Excel／Office Scripts — 「ロックと型崩れ」</h3>
+<ul>
+<li><b>ファイルロック</b>: 誰かが開いていると書き込み423/424エラー＋コネクタ利用後最大6分ロック。回避は<b>Do Until（IsFileLocked=false）＋30秒待機</b>（日本MSサポートブログの公式回避策）。根本対策は「人が開くファイル」と「フローが書くファイル」の分離（入力のフォーム/リスト化）。並列多重起動は避けステータス列で直列化。</li>
+<li><b>日付・数値の型崩れ</b>: Excelコネクタは日付をシリアル値で返す→List rowsの詳細オプション「DateTime形式=ISO 8601」が最も簡単。Office Scripts内は<code>new Date((serial-25569)*86400*1000)</code>。フローは常にUTC動作→JST補正をフロー側で。</li>
+<li>行単位ループ書込の120秒タイムアウトは実例あり→<b>2次元配列一括組立→setValues一括書込</b>で解消（5MB以内のバッチサイズ設計）。</li>
+</ul>
+
+<h3>類型7: 撤退基準 — 「自動化で仕事が増えた」</h3>
+<ul>
+<li>実体験記事（M365全社展開現場・半年運用）の教訓: Excelアップデートで画面が微妙に変わり月次PADフローが毎回修正→<b>維持コストが削減効果を上回り廃止</b>。取引先ごとの例外（A社だけExcel・B社は列順が月替わり）で条件分岐が増殖し、200アクション超の誰も直せないフローに。<span class="badge b-comm">コミュニティ</span></li>
+<li><b>判定式=例外率（例外件数÷処理件数）</b>: 0〜10%=自動化向き／10〜30%=複雑化の危険／<b>30%超=先に業務標準化が必須</b>。自動化前に1か月間の例外件数記録を。</li>
+<li><b>撤退基準3点</b>: 保守が月1時間超／フローを自分以外に説明できない（属人化）／月1回以上の手動介入。該当したら廃止・再設計を検討——「作る力」と同じくらい「やめる判断」が運用力。</li>
+</ul>
+</section>
+
+<section class="ch" id="ch7">
+<h2><span class="num">第7章</span>検証での訂正・未確認事項一覧</h2>
+<h3>7-1. 敵対的検証で誤り・不正確と判明した事項（refuted 5件）</h3>
+<div class="tblwrap"><table>
+<tr><th>#</th><th>初期調査・依頼前提の記述</th><th>訂正内容</th></tr>
+<tr><td>1</td><td><b>【依頼前提】経過措置は2026-10から50%</b></td><td><b>令和8年度税制改正で70%（2年）→50%（2年）→30%（1年）→0%へ変更</b>。取引先単位・年1億円の上限も新設（国税庁一次情報）</td></tr>
+<tr><td>2</td><td>公式リファレンスアーキテクチャ「AI Builderでドキュメント処理を合理化」が定石の典拠</td><td>当該ページは削除済み（AI Builder概要へリダイレクト）。現存の典拠はprebuilt-invoice-processingページのフォールバックフロー図</td></tr>
+<tr><td>3</td><td>信頼度しきい値「0.8開始が実務相場」「90%分岐が標準構成」</td><td>いずれも引用元記事に該当記述なし。実在するのは公式0.65フォールバック＋海外例の3レーン（0.92/0.70）＋フィールド種別チューニング</td></tr>
+<tr><td>4</td><td>NTT東日本のAI-OCR失敗3類型（「精度100%前提の期待値」含む）</td><td>実際の3類型は「識字率」「操作習熟」「定型書類しか読めない」で枠組み不一致（二度手間化の記述自体は実在）</td></tr>
+<tr><td>5</td><td>日産FSの法人向けリース料Webシミュレーション（見積Web化の例示）</td><td>当該ページは終了済み。現存例はニコノリ（カーリース月額算出）・T&Dリース協定先計算シート等に差し替え</td></tr>
+</table></div>
+<h3>7-2. 未確認・要再確認</h3>
+<ul>
+<li>DI prebuilt $10/1,000頁等の単価は公式ページが動的表示のため静的確認不可（準公式・集計サイト値と整合。稟議前に料金計算ツールで確定）。AOAI・DIの1頁あたりコスト試算（1.4〜1.8円）は150円/USD仮置きの机上値。</li>
+<li>親子リスト設計・HITL分岐等の「定石」はコミュニティ知見であり、Microsoft一次情報で「定石」と明示されたものではない（技術的前提は公式で成立確認済み）。</li>
+<li>国税庁Web-APIのパラメータ値（type=01/11/21等）は2024年時点のコミュニティ検証——実装前に公式仕様書Ver.1.0で再確認。リクエスト回数上限は非公開。</li>
+<li>経過措置1億円上限の適用開始は「令和8年10月1日以後に開始する課税期間から」——参画先の課税期間（事業年度）での適用時期は要確認。重加算税除外措置（2027-01〜）は事前届出が要件。</li>
+<li>奉行API・OBIC7のAPI直接利用条件は各社への個別確認事項。全銀ファイルの改行/EOF仕様は銀行ごとに異なる（仕様書突合＋少額テスト必須）。</li>
+<li>KLASのプレスリリース発表日は2025年5月20日（「2025年4月開始」は不正確）。見積依頼メールからの条件抽出・見積根拠文生成のリース業での公開実装は未確認。</li>
+</ul>
+<h3>7-3. 時限性のある日付</h3>
+<div class="tblwrap"><table>
+<tr><th>日付</th><th>イベント</th></tr>
+<tr><td><b>2026-09-30</b></td><td>経過措置80%控除の最終日／2割特例（法人）はこの日の属する課税期間で終了</td></tr>
+<tr><td><b>2026-10-01</b></td><td>経過措置70%へ切替（期間跨ぎ取引の判定ルールを経理と事前合意）</td></tr>
+<tr><td><b>2026-11-01</b></td><td>AI Builderシードクレジット削除（抽出系フローの費用前提がCopilot Creditsに）</td></tr>
+<tr><td>2027-01-01〜</td><td>重加算税加重の適合システム除外措置の適用開始（事前届出制）</td></tr>
+<tr><td>2027-04-01〜</td><td>新リース会計基準 強制適用（姉妹編第1弾・第10章）</td></tr>
+</table></div>
+<p style="text-align:right;font-size:12.5px"><a href="#toc">▲ 目次へ戻る</a></p>
+</section>
+
+</div>
+<footer>
+<p>請求書・見積・経費精算 実装調査報告書（リース会社情シス編・自習用・シリーズ第3弾）｜作成 2026-09-03｜調査: 5次元並列Web調査＋敵対的検証＋欠落補完（13エージェント・ツール呼び出し342回）。価格・制度は2026年9月3日時点の調査値。制度要件の最終判断は国税庁一次情報と顧問税理士・監査法人への確認を前提とし、価格はAzure料金計算ツール・公式価格ページで再確認のこと。円換算は特記なき限り1ドル=150円の仮定値。</p>
+</footer>
+</body>
+</html>

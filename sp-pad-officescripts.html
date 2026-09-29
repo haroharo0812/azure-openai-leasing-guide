@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>確認依頼4項目 技術調査 — SharePointリスト開発・PAD・クラウド連携・Office Scripts</title>
+<style>
+:root{
+  --ink:#1f2430; --sub:#5a6270; --line:#dde1e8; --bg:#f2f4f7; --card:#ffffff;
+  --accent:#7c2d8e; --accent2:#0b7a5c; --warn:#b45309; --danger:#b3261e;
+  --chip-official:#0b7a5c; --chip-vendor:#0f5fa8; --chip-media:#b45309; --chip-comm:#7c3aed; --chip-unv:#6b7280;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:15px}
+a{color:#0f5fa8;text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px 80px}
+header.hero{background:linear-gradient(135deg,#3b1c4d 0%,#7c2d8e 55%,#0f5fa8 100%);color:#fff;padding:44px 18px 38px;margin-bottom:26px}
+header.hero .inner{max-width:1120px;margin:0 auto}
+header.hero h1{font-size:25px;margin:0 0 10px;line-height:1.45}
+header.hero p{margin:4px 0;opacity:.92;font-size:13.5px}
+.meta-chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.meta-chips span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;font-size:12px}
+section.ch{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 30px;margin-bottom:26px;scroll-margin-top:16px}
+h2{font-size:21px;border-left:6px solid var(--accent);padding-left:12px;margin:4px 0 16px;line-height:1.4}
+h2 .num{color:var(--accent);font-size:13px;display:block;letter-spacing:.08em}
+h3{font-size:16.5px;margin:26px 0 10px;padding:6px 10px;background:#f5edf8;border-radius:6px;border-left:4px solid var(--accent)}
+h4{font-size:15px;margin:18px 0 8px;color:#3b1c4d}
+p{margin:8px 0}
+ul,ol{margin:8px 0;padding-left:24px}
+li{margin:4px 0}
+.lead{font-size:15px;color:#33404f;background:#f8f5fa;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0 16px}
+.tblwrap{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff}
+th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left}
+th{background:#f1ecf5;font-size:12.5px;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfd}
+td .small,p .small,li .small{font-size:12px;color:var(--sub)}
+.badge{display:inline-block;border-radius:4px;padding:1px 8px;font-size:11px;color:#fff;font-weight:600;white-space:nowrap;vertical-align:1px;margin-right:4px}
+.b-official{background:var(--chip-official)}
+.b-vendor{background:var(--chip-vendor)}
+.b-media{background:var(--chip-media)}
+.b-comm{background:var(--chip-comm)}
+.b-unv{background:var(--chip-unv)}
+.b-verified{background:#155e2f}
+.b-fixed{background:var(--danger)}
+.b-preview{background:#8a5a00}
+.note{background:#fff8e6;border:1px solid #f0d488;border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13.5px}
+.note.red{background:#fdf0ef;border-color:#e6b1ac}
+.note.green{background:#eef8f2;border-color:#a9d8bd}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0}
+.kpi{background:#f8f5fa;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .t{font-weight:700;color:#3b1c4d;font-size:13.5px;margin-bottom:4px}
+.kpi .d{font-size:12.5px;color:var(--sub)}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px;margin:8px 0}
+.toc a{display:block;background:#f8f5fa;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px;color:var(--ink)}
+.toc a:hover{background:#f0e6f4;text-decoration:none}
+.toc a b{color:var(--accent);margin-right:8px;font-size:12px}
+.card-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:14px 0}
+.excard{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.excard .hd{background:#3b1c4d;color:#fff;padding:9px 14px;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.excard .hd .lv{font-size:11px;background:rgba(255,255,255,.2);border-radius:999px;padding:2px 10px;font-weight:600;white-space:nowrap}
+.excard .bd{padding:12px 16px}
+.excard dl{margin:0;display:grid;grid-template-columns:92px 1fr;gap:4px 10px;font-size:13.5px}
+.excard dt{font-weight:700;color:#3b1c4d;white-space:nowrap}
+.excard dd{margin:0}
+.src{font-size:12px;color:var(--sub);margin-top:6px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.flow .step{background:#f5edf8;border:1px solid #d8c3e2;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;color:#3b1c4d}
+.flow .arr{color:var(--accent);font-weight:700}
+code{background:#f1ecf5;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:12.5px}
+footer{max-width:1120px;margin:0 auto;padding:8px 18px 40px;color:var(--sub);font-size:12px}
+@media print{ body{background:#fff} section.ch{border:none;padding:8px 0} header.hero{background:#3b1c4d} }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="inner">
+    <h1>確認依頼4項目 技術調査報告書<br>① SharePointリスト開発 ② Power Automate Desktop ③ クラウド＋PAD連携 ④ Office Scripts</h1>
+    <p>企業側からの経験確認4項目について、想定される案件像（仮説）と各技術の2026年9月時点の正確な仕様・制限値・定石・トラブル事例を一次情報の敵対的検証つきで整理した自習用資料。</p>
+    <div class="meta-chips">
+      <span>作成日: 2026-09-03</span>
+      <span>調査方式: 5次元並列Web調査＋敵対的検証＋欠落補完（計13エージェント）</span>
+      <span>検証: 主要主張30件を一次情報で照合（すべて要旨confirmed・細部訂正3件）</span>
+      <span>姉妹編: azure-openai-leasing-guide/index.html（AOAI×Copilot×PP 全18章）</span>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+
+<section class="ch" id="toc">
+<h2><span class="num">目次</span>全8章</h2>
+<div class="toc">
+<a href="#ch1"><b>01</b>確認依頼の読み解き — 4項目が示す案件像（仮説）</a>
+<a href="#ch2"><b>02</b>① SharePointリストをデータソースとした開発</a>
+<a href="#ch3"><b>03</b>② Power Automate Desktop の現在地</a>
+<a href="#ch4"><b>04</b>③ クラウドフロー＋PAD連携開発</a>
+<a href="#ch5"><b>05</b>④ Office Scripts の現在地（VBA移行含む）</a>
+<a href="#ch6"><b>06</b>4技術の複合アーキテクチャと運用信頼性設計</a>
+<a href="#ch7"><b>07</b>リース業界のRPA事例と自身の実績対応表</a>
+<a href="#ch8"><b>08</b>未確認事項・検証での訂正一覧</a>
+</div>
+<div class="note"><b>⚠ 前提</b>情報は2026年9月3日時点。円価格は日本公式価格ページ掲載の年払い参考価格（税抜）。ラベルの意味は姉妹編第1章と同じ（<span class="badge b-official">公式</span>=Learn/公式発表、<span class="badge b-verified">検証済</span>=敵対的検証で原文照合済み、<span class="badge b-comm">コミュニティ</span>=Qiita等、<span class="badge b-fixed">訂正済</span>=検証で誤りを訂正）。</div>
+</section>
+
+<section class="ch" id="ch1">
+<h2><span class="num">第1章</span>確認依頼の読み解き — 4項目が示す案件像（仮説）</h2>
+<p class="lead">4項目は「SPリスト=受付・台帳」「クラウドフロー=オーケストレーション」「PAD=APIのないレガシー基幹への画面入力」「Office Scripts=サーバーサイドExcel整形」という<b>事務自動化内製の定番スタック</b>を過不足なく構成している。調査で得た傍証と合わせて仮説を更新する。</p>
+<div class="kpi-grid">
+<div class="kpi"><div class="t">仮説A（本命）: レガシー基幹×Excel帳票事務の転記自動化</div><div class="d">傍証: 芙蓉総合リースは「毎日何百・何千件の基幹システム入力」をRPA化（キーエンス事例）。公式の位置づけも「RPA=コネクタもAPIもないアプリとの連携手段」。SPリスト受付→クラウドフロー→PAD基幹入力→書き戻しの構成が第4章・第6章の推奨アーキテクチャ</div></div>
+<div class="kpi"><div class="t">仮説B: Excel/VBA帳票資産のクラウド化</div><div class="d">傍証: ④Office Scriptsを名指しする典型動機は「xlsmマクロはクラウドフローから実行できない（公式明記）→クラウド実行の代替はOffice Scripts一択」。VBA棚卸し→責務分割移行 or PAD温存の判断ができる人材かの確認（第5章）</div></div>
+<div class="kpi"><div class="t">仮説C: 既存フロー/RPA資産の保守・引き継ぎ</div><div class="d">傍証: 所有者退職でフローがLowプロファイル降格・接続失効する仕様、セレクタ保守、孤児フロー対策などの「運用の問い」が経験確認面談の定番（第6章）。リース業界はSMFL(UiPath十数万時間)・東京センチュリー(年8,000時間)等のRPA先行企業で、PAD移行によるライセンス削減提案も定番化</div></div>
+<div class="kpi"><div class="t">市場面の裏付け</div><div class="d">Power Automate関連フリーランス案件は2,000件超・平均単価60万円台で、「PAD単独」より「Power Platform一式＋利用部門ヒアリング」をセット要求する案件が主流（求人サイト集計値 <span class="badge b-media">報道</span>）。4項目はこの市場要件とほぼ一致</div></div>
+</div>
+<div class="note green"><b>✔ 参照アーキテクチャの実在</b>4項目のうち①②③をほぼ丸ごと使った実装例がQiitaに公開されている（2026-09-02投稿 <span class="badge b-verified">検証済</span>）: Power Apps（入力）→SharePointリスト（案件台帳）→クラウドフロー（CSV整形・OneDrive出力）→PAD（フォルダ作成・Excel様式へ転記・共有フォルダ保存・Outlookメール下書き）。効果は二重入力削減・転記削減・フォルダ作成漏れ防止・表記ゆれ削減。<a href="https://qiita.com/kshimada_nttd/items/54b3298ef2b982db77d6" target="_blank" rel="noopener">記事</a>。なお4技術フルチェーンを1本で通した公開記事は見つからず、部分連結記事の組み合わせが実態（=フル構成を自分で示せると差別化になる）。</div>
+</section>
+
+<section class="ch" id="ch2">
+<h2><span class="num">第2章</span>① SharePointリストをデータソースとした開発</h2>
+
+<h3>2-1. 絶対に押さえる制限値（面談即答用） <span class="badge b-verified">検証済</span></h3>
+<div class="tblwrap"><table>
+<tr><th>制限</th><th>値</th><th>補足</th></tr>
+<tr><td>格納上限</td><td><b>3,000万項目/リスト</b></td><td>ただし10万項目超でリスト/フォルダー単位の権限継承の切断・再継承が不可に。添付250MB/ファイル（コネクタ経由は90MB）</td></tr>
+<tr><td>リストビューしきい値（LVT）</td><td><b>5,000件（SPOでは変更不可）</b></td><td>格納上限ではなく「1クエリで走査できる件数」。SQL Serverのロックエスカレーション由来。対策=インデックス列＋5,000件未満に絞るビュー設計＋アーカイブ運用</td></tr>
+<tr><td>インデックス列</td><td>最大20列（件数に関係なく後から追加可）</td><td>複数行テキスト・複数選択・計算列は不可。<b>参照列はインデックス化してもLVT回避に効かない（公式明記）</b></td></tr>
+<tr><td>参照系列（参照/ユーザー/管理メタデータ）</td><td><b>12列/クエリ・ビュー</b></td><td>超えるとGet items/Get filesがフローごと失敗。回避=Limit Columns by View</td></tr>
+<tr><td>コネクタスロットリング</td><td>600 API呼び出し/60秒/接続</td><td>帯域1,000MB/60秒。PPR上限より先にここに当たるのが通例</td></tr>
+<tr><td>Get itemsページネーション</td><td><b>Low=5,000件／それ以外=100,000件</b></td><td>M365シードのみ（E3のみ）のフローはLowプロファイル。5,000件超リスト＋フィルターは「先頭5,000件に一致なしで0件が返る」罠→ページネーション必須。10万件超はREST（ID範囲ループ）で分割</td></tr>
+<tr><td>フロー自動停止</td><td>失敗継続14日／トリガー無し90日</td><td>90日ルールはPremium/Process所有者のフローは対象外。放置台帳フローの突然死原因</td></tr>
+</table></div>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/office365/servicedescriptions/sharepoint-online-service-description/sharepoint-online-limits" target="_blank" rel="noopener">SharePoint limits</a> / <a href="https://learn.microsoft.com/en-us/sharepoint/dev/business-apps/power-automate/sharepoint-connector-actions-triggers" target="_blank" rel="noopener">SharePointコネクタ既知の制限</a> / <a href="https://learn.microsoft.com/en-us/power-automate/limits-and-config" target="_blank" rel="noopener">フローの制限（2026-07更新）</a></p>
+
+<h3>2-2. Power Appsの委任（delegation）早見 <span class="badge b-verified">検証済</span></h3>
+<ul>
+<li><b>「=」は全データ型で委任可</b>。比較演算子（&lt; &gt; 等）はNumber/DateTime/複合型のみ——<b>Text大小比較・Not・集計関数（Sum/CountRows等）は非委任</b>。ID列は実体がTextなので「=」のみ。Person型はEmailとDisplayNameのみ委任可。</li>
+<li>非委任時は<b>先頭500件（設定で最大2,000件）だけをローカル評価し、超過分は実行時エラーなしで静かに無視される</b>——実務最大の罠。IsBlank()は非委任だが「= Blank()」書き換えで委任可。</li>
+<li><span class="badge b-fixed">訂正済</span> 複合型（Person/Choice）フィルターのサーバー側委任対応は<b>2019年8月</b>の公式改善（初期調査の「2022年」は誤り。既存アプリは再保存・再公開で有効化）。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/connections/connection-sharepoint-online" target="_blank" rel="noopener">Learn: SharePoint委任テーブル（2025-09更新）</a></p>
+
+<h3>2-3. フロー設計の定石</h3>
+<ul>
+<li><b>無限ループ防止はトリガー条件で</b>（起動前評価なのでAPI消費・実行履歴に残らない）: ①更新者除外 <code>@not(equals(triggerBody()?['Editor']?['Email'],'サービスアカウント'))</code> ②フラグ列判定 <code>@equals(triggerBody()?['Status']?['Value'],'未処理')</code>。複数フロー間の相互トリガーにも注意。<span class="badge b-comm">コミュニティ</span></li>
+<li><b>「どの列が変わったか」はGet changes</b>（Trigger Window Start/End Token併用・<b>リストのバージョン管理有効が前提</b>）。列変更のみ検知可（添付・ファイル内容は不可）→リストのバージョン管理は標準オンが定石。<span class="badge b-official">公式</span></li>
+<li><b>「For a selected item」は既定環境のフローのみ</b>SharePoint/Listsのメニューに表示される（公式明記）——ソリューションを専用環境に置く運用と衝突する代表的制約。削除トリガーのプロパティ取得にはサイトコレクション管理者接続が必要。</li>
+<li><b>同時実行制御は一度オンにすると戻せない</b>（CannotDisableTriggerConcurrency。回避はエクスポート→JSON編集→再インポート）。採番・競合防止は並列度1＋キュー設計とセットで。</li>
+<li>SharePointトリガーはポーリング型で「変更後数分以内・複数変更が1実行にまとめられることがある」（公式）→1実行=1変更を前提にしない冪等設計。ファイルの移動・OneDrive同期ではトリガー不発。</li>
+</ul>
+
+<h3>2-4. 2025-26年の変化（知らないと古く見えるポイント）</h3>
+<div class="tblwrap"><table>
+<tr><th>変化</th><th>時期</th><th>要点</th></tr>
+<tr><td>Lists新フォーム体験GA</td><td>2025-02〜04</td><td>条件分岐（回答に応じた設問切替）・通知・公開スケジュール・添付/画像/場所/参照列対応。コネクタに「When a form is submitted」トリガー追加 <span class="badge b-official">公式</span></td></tr>
+<tr><td>リスト/ライブラリ標準の承認機能</td><td>2024〜25展開</td><td>「Automate&gt;承認の構成」で特殊列「Approval status」が追加され、フローを組まずにアイテム単位承認（Teams Approvals統合・既定承認者設定も追加）。多段・条件分岐承認は引き続きPower Automateで <span class="badge b-official">公式</span></td></tr>
+<tr><td>SharePoint list agent GA</td><td>2026-01〜02</td><td>Copilotで自然言語からリスト自動作成。M365 Copilotテナントで既定ON <span class="badge b-media">報道</span>（MC由来）</td></tr>
+<tr><td>Listsモバイルアプリ廃止</td><td>2025-11</td><td>モバイルはブラウザー体験へ一本化。現場向け案内の切替が必要 <span class="badge b-official">公式</span></td></tr>
+<tr><td><b>ACS/アドインモデル完全廃止</b></td><td><b>2026-04-02</b></td><td>ACS由来のclient id/secretでのREST呼び出しは既に不可。移行先はEntra IDアプリ登録＋Graph/REST。<b>他システム連携やPowerShellでACSクレデンシャルを使う既存資産は棚卸しが必要</b>。フローの「Send an HTTP request to SharePoint」（標準・追加費用なし）は継続利用可 <span class="badge b-official">公式</span></td></tr>
+<tr><td>Agent Builderのナレッジにリスト指定</td><td>2026 wave 1</td><td>リスト=エージェントの構造化参照データという新経路（上限値は要一次確認）</td></tr>
+</table></div>
+
+<h3>2-5. SharePointリスト vs Dataverse の分岐 <span class="badge b-official">公式</span>＋<span class="badge b-comm">コミュニティ</span></h3>
+<ul>
+<li><b>最大分岐はライセンス</b>: リスト=M365内で追加費用ゼロ／Dataverse=全利用者にPower Apps Premium（定価$22/人/月、2,000席以上は$14）。</li>
+<li>機能分岐: Dataverseは委任が最も広い・リレーション/参照整合性・行レベルセキュリティ・監査・モデル駆動アプリ。<b>リストには参照整合性がなく、マスタ行削除で参照元が孤立する</b>。</li>
+<li>2026年のコンセンサス: 「追加費用ゼロで速い部門アプリ・文書中心・数万件までのビュー設計が回る規模=リスト／リレーショナル・数十万件・ALM要件=Dataverse」。併用（データ=Dataverse、文書=SharePoint）も一般的。</li>
+</ul>
+
+<h3>2-6. 設計パターン5型（実装例）</h3>
+<div class="tblwrap"><table>
+<tr><th>型</th><th>構成の要点</th><th>費用・注意</th></tr>
+<tr><td>1. 申請受付台帳</td><td>リスト＋新フォーム（条件分岐）or カスタムフォーム→作成トリガー＋トリガー条件→承認→ステータス書き戻し→Teams通知。簡易案件はリスト標準承認だけで済ませる二段構え</td><td>追加費用ゼロ。必須列は最初に確定（後からの必須化は既存フロー破損リスク）</td></tr>
+<tr><td>2. 進捗ダッシュボード</td><td>JSONビュー書式（色分け・データバー・ボード表示）を第一選択→足りなければPower Apps/Power BIへ段階拡張</td><td>フィルタ列は事前インデックス化。グループ化・集計ビューはしきい値エラーの常連</td></tr>
+<tr><td>3. マスタ参照リスト</td><td>書き込み権限分離＋アプリ側はClearCollectキャッシュ、フロー側はFilter Query(eq)</td><td>2,000件未満に保つ（非委任でも全件読める規模）。参照整合性なしに注意</td></tr>
+<tr><td>4. キュー疎結合</td><td>受付側はCreate itemのみ→処理側は「未処理」トリガー条件＋並列度1＋ステータス即時更新（悲観ロック代わり）＋試行回数列でリトライ→PAD連携の受け渡しにも使う（第4章）</td><td>ポーリングのため秒単位の即時性はない。現職で確立したキュー疎結合パターンそのもの</td></tr>
+<tr><td>5. 5,000件超の集計バッチ</td><td>Get itemsページネーション（〜10万件）／超える場合はSend an HTTP request to SharePointでID範囲ループ（IDはインデックス済み）</td><td>ページネーション10万件はMedium以上のプロファイル必要——<b>「E3のみだと5,000件まで」がライセンス起案の根拠になる</b></td></tr>
+</table></div>
+</section>
+
+<section class="ch" id="ch3">
+<h2><span class="num">第3章</span>② Power Automate Desktop の現在地</h2>
+
+<h3>3-1. 無償と有償の境界（最重要の整理） <span class="badge b-verified">検証済</span></h3>
+<div class="tblwrap"><table>
+<tr><th>できること</th><th>無償（Windows 10/11付属）</th><th>Premium ¥2,248/人/月</th><th>Process ¥22,488/ボット/月</th><th>Hosted Process ¥32,233/ボット/月</th></tr>
+<tr><td>ローカルでのフロー作成・有人実行・ログ閲覧</td><td>◯（Windows Homeでも可）</td><td>◯</td><td>—</td><td>—</td></tr>
+<tr><td>クラウドフローからの起動・スケジュール実行</td><td>×</td><td>◯（<b>有人ボット1つ</b>＋マシン登録権）</td><td>◯（<b>無人ボット1つ</b>=同時1実行・25万アクション/日）</td><td>◯（Microsoft管理のAzure VM込み）</td></tr>
+<tr><td>フローの共有・非既定環境</td><td>×</td><td>◯</td><td>—</td><td>—</td></tr>
+</table></div>
+<ul>
+<li>無償の職場アカウントのPADフローは<b>既定環境のDataverseに保存</b>（DBがないと作成自体不可）。組織プレミアムで環境全体・共有・一元管理が解放。</li>
+<li><b>無人構成でも人側のPremiumが前提</b>: マシン登録はPremiumユーザーが行う必要があり、クラウドフローから無人実行をトリガーする接続ユーザーにもPremium相当が必要（公式明記）。</li>
+<li>ProcessはクラウドフローにもスタックでOK（最大10枚=250万アクション/日）。旧Unattended RPAアドオン・Per-flowプランはProcessが置換済み（相互交換可）——古い社内資料の表記に注意。</li>
+<li><b>90日試用版はPremium相当＋無人実行込み</b>（AI Builderクレジット・ストレージ除く）→PoC・自習で購入前に無人動作を確認できる。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/ja-jp/power-automate/desktop-flows/requirements" target="_blank" rel="noopener">前提条件と制限</a> / <a href="https://learn.microsoft.com/ja-jp/power-platform/admin/power-automate-licensing/types" target="_blank" rel="noopener">ライセンスの種類（2026-07更新）</a> / <a href="https://www.microsoft.com/ja-jp/power-platform/products/power-automate/pricing" target="_blank" rel="noopener">価格（日本）</a></p>
+
+<h3>3-2. 機能の現在（成熟した中核）</h3>
+<ul>
+<li><b>セレクタ</b>: UI要素は階層セレクタで保持。ビジュアル/テキストエディタで編集、正規表現・変数入り動的セレクタ、<b>1要素に複数セレクタ登録（フォールバック）</b>、セレクタテスト（一意/複数一致の事前検証）。安定化の定石は「自動生成セレクタから動的ID・位置番号を削り安定属性だけ残す」。</li>
+<li><b>ブラウザー自動化</b>: 従来のEdge/Chrome/Firefox拡張機能方式に加え、<b>拡張機能なしの直接制御が2025-11-06にGA</b>——拡張配布・バージョン整合の運用負担が消える大きな更新。<span class="badge b-official">公式</span></li>
+<li>レコーダーはデスクトップ/Web操作を単一フローに記録。400以上の構築済みアクション、SAP・メインフレーム/AS400・Java・Citrix対応（無償範囲でも利用可）。</li>
+<li>OCRはWindows OCR/Tesseractが「OCRを使ってテキストを抽出」に統合（旧エンジン作成アクションは廃止）。高精度帳票はAI Builder/Document Intelligence側へ。</li>
+<li><b>例外処理は二層</b>: アクション単位「エラー発生時」（リトライ回数・間隔、変数設定/サブフロー/ラベルジャンプ/続行）＋「ブロック エラー発生時」（try-catch相当の範囲捕捉）。</li>
+</ul>
+
+<h3>3-3. 2025-26年の新機能（期待値調整つき）</h3>
+<div class="tblwrap"><table>
+<tr><th>機能</th><th>状態</th><th>実務上の注意</th></tr>
+<tr><td>Copilotによる自然言語フロー生成</td><td><span class="badge b-preview">Preview</span></td><td><b>米国リージョン環境・英語のみ・職場アカウントのみ</b>（公式明記）。日本の環境で使えるのは製品Q&Aとフロー要約だけ。<b>「日本語での自然言語フロー生成はまだ使えない」が正確な回答</b></td></tr>
+<tr><td>PAD内のAI Builderアクション（GPTでテキスト作成等）</td><td><span class="badge b-preview">Preview</span>＋申請制</td><td>GPTアクションは<b>生成結果の人手レビューダイアログ表示が必須仕様</b>=無人全自動でのGPT利用は設計不可</td></tr>
+<tr><td>Self-healingエージェント（UI変化に自動適応）</td><td><span class="badge b-preview">Preview</span>（2026-03〜）</td><td>ローカルAIモデル接続も2026-06プレビュー。運用適用は時期尚早</td></tr>
+<tr><td>Work queues</td><td>GA（2023-10）</td><td>作業項目のオーケストレーション。SLA監視・例外3区分（Business/IT/Timeout）。詳細は第4章</td></tr>
+<tr><td>Automation Center</td><td>GA</td><td>実行・キュー・マシン・エラー・ROIの統合監視ハブ。ローカル有人実行と共有フローの実行は対象外</td></tr>
+<tr><td>資格情報のKey Vault連携</td><td>GA（2024-06）／CyberArkは<span class="badge b-preview">Preview</span></td><td>パスワードローテーション時も実行時に最新値を取得——基幹の定期パスワード変更と相性◎</td></tr>
+<tr><td>2026 wave 1のGA群</td><td>GA</td><td>フローの<b>バージョン管理・フロー比較</b>（5月）、PGP暗号化、時間・コスト削減測定（7月）。無人実行のビデオログ・Python実行・PowerPoint自動化はPreview</td></tr>
+</table></div>
+<ul>
+<li><b>Copilot StudioからPADは直接呼べない</b>（「デスクトップフローはCopilot Studioのツールとして非サポート」と公式明記。2026 wave 1で計画中——エージェント連携を語る際は要注意）。</li>
+<li>PAD本体は月次更新（2026-08時点の最新はv2.71）。<b>後方互換のみで前方互換なし</b>→開発機と実行機のバージョン統一が運用の定石。<b>VMイメージへの事前インストール禁止</b>（登録情報が残る。展開後の個別インストールが公式手順）。実行ログは1実行10,000アクションまで。</li>
+</ul>
+
+<h3>3-4. 位置づけとツール比較</h3>
+<ul>
+<li>公式の位置づけ: 「RPAは、<b>事前構築済みコネクタがなく、カスタムコネクタを作るAPIもないアプリケーション</b>とやり取りするために必要」——コネクタのある系はクラウドフローで書き、PADはレガシー基幹・端末エミュレータ・Citrixに限定するのが正しい適用。<span class="badge b-official">公式</span></li>
+<li>国内比較の通説: コスト最優先=Power Automate（M365資産活用）／複雑・大規模=UiPath／国産手厚サポート=WinActor。<b>WinActor/UiPath→PAD移行でライセンス削減</b>はSIerの定番提案（移行工数・保守再構築は別途）。<span class="badge b-media">報道</span></li>
+<li>VBAとの棲み分け: PADのExcelアクションでの大量行ループは極端に遅い→<b>データ加工はVBA/Office Scripts/Power Queryに寄せ、PADは画面操作と受け渡しに徹する</b>。既存VBAは「Excelでマクロを実行」アクションで温存呼び出し可（第5章）。</li>
+</ul>
+
+<h3>3-5. 公式導入事例</h3>
+<ul>
+<li><b>あいおいニッセイ同和損害保険</b>（金融・市民開発型）: 既存M365ライセンス内で追加コストなしに開始できる点を採用理由に公表。2021-08全社展開→3か月で450人利用→デジタルアダプションツール導入後4か月で約1,000人が新規利用。<b>過去のローコード普及失敗を反省材料に教育・支援体制を再設計して5年越しで到達</b>（日経xTECH）。<span class="badge b-official">公式</span> <a href="https://www.microsoft.com/ja-jp/customers/story/1663119237831471405-aioinissaydowa-insurance-microsoft365-ja-japan" target="_blank" rel="noopener">MS事例</a></li>
+<li><b>早稲田大学</b>: Azure Virtual Desktop上にPAD実行環境を構築し約400業務を自動化、需要に応じてVM自動起動・停止。VDI環境でのPAD運用の参考例。<span class="badge b-official">公式</span></li>
+</ul>
+</section>
+
+<section class="ch" id="ch4">
+<h2><span class="num">第4章</span>③ クラウドフロー＋PAD連携開発</h2>
+
+<h3>4-1. 連携の仕組み（2026年の正解構成） <span class="badge b-verified">検証済</span></h3>
+<ul>
+<li>方式は<b>「Run a flow built with Power Automate for desktop」アクション＋マシン/マシングループへの直接接続が唯一</b>。旧オンプレミスデータゲートウェイ方式は<b>2023-06-30サポート終了済み</b>（直接接続はPAD v2.8.73以降に内蔵。ゲートウェイのインストール自体不要）。</li>
+<li><b>入出力</b>: デスクトップフロー側の入力変数/出力変数で受け渡し。<b>入力上限2MB</b>。機密入力はログ難読化（sensitive input）可。出力は動的コンテンツとして後続（SharePoint更新・Teams通知）で参照。</li>
+<li>接続は「username and password」または「Connect with sign-in」（有人専用）。<b>ライセンスが必要なのは接続の作成者</b>。</li>
+</ul>
+
+<h3>4-2. 実行モード3種の技術的差異 <span class="badge b-verified">検証済</span></h3>
+<div class="tblwrap"><table>
+<tr><th>モード</th><th>セッション要件</th><th>ライセンス</th><th>要点</th></tr>
+<tr><td><b>無人（unattended）</b></td><td>RDPセッションを自動作成しサインイン→実行→サインアウト（コンソール不可・実行中は画面ロック維持）。<b>Win10/11はアクティブセッションが1つでもあると（ロック中でも）実行不可</b>。Serverは同一ユーザーのロックセッションがあるとエラー</td><td>Process（マシン割当・1ボット=同時1実行）</td><td>接続ユーザーはRemote Desktop Usersグループ所属必須・昇格権限不可。周辺機器（音声/カメラ）非サポート。「Reuse sessions」でセッション再利用可（マルチセッション構成では不可）</td></tr>
+<tr><td><b>有人（attended）</b></td><td><b>接続に指定したアカウントと一致するユーザーが、ロック解除状態でサインイン中</b>のセッション必須（ロック・切断中は失敗）</td><td>Premium（実行ユーザー）</td><td>夜間・離席実行を有人で回す設計は不可→無人へ。<span class="badge b-fixed">訂正済</span> 一致すべきは「デスクトップフロー接続のアカウント」とPCセッション（「クラウドフロー作成アカウント」との一致という巷の説明は不正確）</td></tr>
+<tr><td><b>有人PiP（Picture-in-Picture）</b></td><td>自分のデスクトップをミラーした子セッション窓で実行し、<b>利用者は主画面で作業継続</b></td><td>Premium<br><span class="small">※ローカルPiP・ショートカット/URL起動は2025-11に無償化</span></td><td>子セッション方式（GA・クラウド起動対応）と仮想デスクトップ方式（Preview）。制約: 同一プロファイルのブラウザ・Officeの親子同時起動不可、Entra参加クラウドマシン非対応、プロセス起動120秒タイムアウト</td></tr>
+</table></div>
+
+<h3>4-3. スケーリング・制限値 <span class="badge b-official">公式</span></h3>
+<div class="tblwrap"><table>
+<tr><th>項目</th><th>値</th></tr>
+<tr><td>起動レート</td><td>70実行/分/接続</td></tr>
+<tr><td>マシングループ</td><td>最大300台で負荷分散（キューイング・優先度High/Normal・メンテナンスモード）。マシン選定に最大50秒かかることあり</td></tr>
+<tr><td>実行時間・キュー</td><td>1実行最大24時間／キュー保持最大12時間・500件（マシンオフラインでも12時間待って失敗）</td></tr>
+<tr><td>同時実行</td><td>無人=マシンに割り当てたProcessライセンス数（クライアントOSは実質1、マルチセッションServerは初回4コア/4GB＋追加2コア/4GB目安）</td></tr>
+<tr><td>親フロー</td><td>クラウドフロー側の30日実行上限・履歴30日保持が適用。非同期パターン無効時は<b>親をキャンセルしても子PADは止まらない</b></td></tr>
+</table></div>
+
+<h3>4-4. 統制・監視の道具立て</h3>
+<ul>
+<li><b>Work queues（GA）</b>: 受付と処理を非同期分離する公式キュー。優先度・有効期限・ステータス（Business exception/IT exception/Processing timeout）。並列dequeueは1キュー5並列程度まで推奨・Dataverse基盤（DLPで完全遮断不可→RBAC併用）。公式例は「毎日数千件を専用20台グループで23時SLA」。</li>
+<li><b>Automation Center（GA）</b>: クラウド＋デスクトップフローを親子階層で横断監視（Runs/Work queues/Machines/Errors/Savings等）。PADバージョン別台数・エラー率上位マシンも見える。</li>
+<li><b>ビデオログ</b>: 無人実行の失敗直前60秒を録画（PAD 2.66以降・アクションの詳細パラメータでオン）。UI要素検出失敗・想定外ダイアログの診断に有効。</li>
+<li><b>DLP</b>: デスクトップフローは「モジュール（アクショングループ）」単位でBusiness/Blocked分類。<b>既定では表示されず、明示分類したモジュールだけ強制される</b>（通常コネクタDLPと異なる重要仕様）。</li>
+<li><b>資格情報</b>: Azure Key Vault連携（GA）で基幹パスワードのローテーションに追随。</li>
+</ul>
+
+<h3>4-5. はまりどころ（実地で最初に踏む3つ）</h3>
+<ol>
+<li><b>解像度・DPI</b>: 無人RDPセッションの既定解像度は開発時と異なることがあり、「要素が見つからない/誤要素を操作」の主因（公式が認知）。対策=DPI 100%統一＋<b>フローのプロパティで無人実行時の解像度・DPIを明示設定</b>（2025 wave 1機能）。</li>
+<li><b>セッション条件</b>: 4-2の表の通り。「開発PCでは動くのに本番で失敗する」原因の筆頭group。</li>
+<li><b>PADバージョン不一致</b>: 「This flow has been generated by a newer Power Automate version…」エラー。マシングループ内のバージョン統一＋Automation Centerでの棚卸し。</li>
+</ol>
+
+<h3>4-6. 推奨アーキテクチャ（仮説Aの実装形）</h3>
+<div class="flow">
+<span class="step">SPリスト「項目が作成されたとき」</span><span class="arr">→</span>
+<span class="step">クラウドフロー: 検証・整形→Work queueへ投入</span><span class="arr">→</span>
+<span class="step">キュー起動フロー: Run a flow built with PAD（無人・マシングループ）</span><span class="arr">→</span>
+<span class="step">PAD: dequeue→基幹画面へ入力→成功/例外を報告</span><span class="arr">→</span>
+<span class="step">結果をリストの状態列へ書き戻し／失敗はrun after分岐でTeams通知</span>
+</div>
+<ul>
+<li>単純案件はWork queueを省いた直列3段（トリガー→PAD→書き戻し）でも成立。<b>件数増・複数マシン化のときにキュー型へ移行しやすい設計にしておく</b>。並列度は空きマシン数に一致させる。</li>
+<li>費用の最小構成: 開発者・接続作成者にPremium ¥2,248/月＋無人ボット1体にProcess ¥22,488/月（VMなしならHosted Process ¥32,233/月）。</li>
+<li>実機演習: <b>PL-500公式ラボLab03「Use Desktop Flow from Cloud Flow」</b>（GitHub公開）＋公式トレーニング演習「Outlookメール→PAD入力」が最短の練習経路。<a href="https://microsoftlearning.github.io/PL-500T00-Microsoft-Power-Automate-RPA-Developer/Instructions/L03/Lab03_Use_Desktop_Flow_from_Cloud_Flow.html" target="_blank" rel="noopener">Lab03</a></li>
+</ul>
+</section>
+
+<section class="ch" id="ch5">
+<h2><span class="num">第5章</span>④ Office Scripts の現在地（VBA移行含む）</h2>
+
+<h3>5-1. 提供範囲とライセンス <span class="badge b-verified">検証済</span></h3>
+<ul>
+<li>対応: <b>Excel on the web / Excel for Windows（Ver.2210以降）/ Excel for Mac</b>。iOS非対応、TeamsはWeb版Teamsのみ。GCC High以上非対応。前提はOneDrive for Business＋「組織内のユーザー」共有リンク有効化。</li>
+<li>ライセンス: Office 365 <b>E1/E3/E5/F3</b>/A3/A5/Business系/ProPlusで<b>追加費用なし</b>。E1/F3は「Power Automate経由のスクリプト実行は可・Excel内のPower Automate統合は不可」という非対称（F3のフロントライン端末でもフロー起動の帳票処理対象にできる）。</li>
+<li>管理: 3設定（利用可否/共有可否/PA実行可否・グループ単位制御）。<b>2025-10-27以降はM365管理センターでなくCloud Policyサービスで管理</b>（未移行テナントは全て既定=有効に戻る）。利用監査はPurview監査ログ（「Ran script on workbook」）。</li>
+</ul>
+
+<h3>5-2. Power Automate連携（ここが本命） <span class="badge b-verified">検証済</span></h3>
+<div class="note green"><b>✔ 最重要ファクト</b>Excel Online (Business)コネクタは<b>Standard（標準）分類</b>——つまり「スクリプトの実行」は<b>E3のみで追加費用ゼロで使える数少ないサーバーサイドExcel自動化</b>。クラウドフロー単体のExcelアクションが「テーブル必須・1行ずつで極端に遅い」のに対し、Office Scriptsは任意セル・書式・シート操作を1回の呼び出しで完結できる。この対比が④を聞かれた際の核心。</div>
+<div class="tblwrap"><table>
+<tr><th>制限</th><th>値</th><th>補足</th></tr>
+<tr><td>同期タイムアウト</td><td><b>120秒</b></td><td>長時間バッチは分割呼び出し（公式サンプル「Write a large dataset」方式）</td></tr>
+<tr><td>実行回数</td><td><b>1,600回/日/ユーザー</b>（UTC 0時リセット）・3回/10秒</td><td>「ユーザー=接続」単位→サービスアカウント集約時は上限を共有する点に注意</td></tr>
+<tr><td>ペイロード</td><td>要求/応答5MB・1レンジ500万セル・パラメータ28.6MB</td><td>コネクタ全体では接続あたり100回/60秒・対象ファイル25MB</td></tr>
+<tr><td>外部API（fetch）</td><td><b>フロー実行時は不可</b>（fetch is not defined）</td><td>DLP維持のための意図的仕様。外部連携はフロー側のHTTPアクションで行いパラメータで渡す。SharePoint保存スクリプトは手動実行でも外部呼び出し不可</td></tr>
+<tr><td>ファイルロック</td><td>コネクタ最終利用後最大6分</td><td>同時書き込み非サポート（デスクトップExcelで開きっぱなしの帳票に書く運用は成立しない）</td></tr>
+</table></div>
+<ul>
+<li><b>フロー実行時の挙動差</b>: アクティブセル系API（getActiveCell/getSelectedRange等）は失敗、<b>PivotTable.refreshは何もせず成功を返す</b>（ピボットは毎回作り直す設計へ）、タイムゾーンは<b>常にUTC</b>（Excelセッションはローカル）→日本の日次帳票は日付ずれ対策必須。日付はシリアル値: <code>new Date(Math.round((serial - 25569) * 86400 * 1000))</code>。</li>
+<li><b>2アクションの使い分け</b>: 「Run script」=実行者OneDriveの既定保存分のみ／<b>「Run script from SharePoint library」=SharePointライブラリの.ostsを実行</b>——作成者退職でスクリプトが消えるOneDrive依存を避け、<b>部門ライブラリ集約＋バージョン管理・権限管理</b>が組織展開の定石。</li>
+<li>性能定石: getValuesで一括読み→ローカル配列処理→一括書き。ループ内のセル読み書き・try/catch・console.logは同期通信を誘発して激遅化。大量書き込みは計算モードmanual化。</li>
+<li>スクリプト単体のスケジュール実行機能は<b>一時無効化中</b>（既存分は稼働継続）——定期実行の正式経路はPower Automateスケジュールトリガー一択（公式案内）。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/office/dev/scripts/testing/platform-limits" target="_blank" rel="noopener">Platform limits</a> / <a href="https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/" target="_blank" rel="noopener">Excel Online (Business)コネクタ</a> / <a href="https://learn.microsoft.com/en-us/office/dev/scripts/testing/power-automate-troubleshooting" target="_blank" rel="noopener">PA実行のトラブルシューティング</a></p>
+
+<h3>5-3. VBA資産との境界と移行（企業が④を聞く典型動機） <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>決定的事実</b>: 「xlsmファイル内のマクロはPower Automateから実行できない。実行が有効なのはOffice Scriptsのみ」（Learn原文）。<b>既存xlsm帳票のクラウド自動実行化はOffice Scripts書き直し or PAD経由温存の二択</b>。</li>
+<li><b>移植できないもの</b>: Excelレベルのイベント（Workbook_Open/Worksheet_Change等——「セルが変わったら即動く」の等価物はクラウド側に存在しない）、UserForm、COM/OLEによる他アプリ操作（Outlook/Word/Access）、FileSystemObject、参照設定、印刷。<b>移行の本質はコード変換でなく責務分割</b>: イベント→PAトリガー／UserForm→Forms・Power Apps・カード／Outlook操作→Outlookコネクタ／ファイル操作→OneDrive・SPコネクタ。</li>
+<li><b>変換ツールは存在しない</b>: 公式のVBA→Office Scripts自動変換は無し。Copilot/生成AIの変換支援は「単純なセル操作・書式・集計は高確率で動くが、イベント・UserForm・他アプリ連携は手動修正必須」が実情（<span class="badge b-media">報道</span>＋検証記事）。アクションレコーダーの「コードとしてコピー」が現実的な下書き手段。</li>
+<li><b>VBA温存パターン</b>: クラウドフロー→PAD「Excelマクロの実行」（Launch Excelの「アドインとマクロを読み込む」は既定False→要True化）。ただしこれは「クラウド化」でなく「リモート実行化」で、費用分岐が明確——<b>Office Scripts移行=追加費用ゼロ vs PAD温存=無人ならProcess ¥22,488/月</b>。</li>
+<li>過渡期テク: Run scriptアクションは<b>.xlsmファイルを直接対象にできる</b>（マクロは実行されずスクリプトのみ動く）→ファイル形式移行を待たずスクリプト移行を先行できる。ActiveX/フォームコントロール入りxlsmは動作しない場合あり（公式警告・事前テスト必須）。</li>
+<li>統制面の訴求点: VBAのマクロ制御は「全許可/全禁止/署名のみ」の3択だが、Office Scriptsはテナント/グループ単位の利用・共有・フロー実行を個別制御でき、スクリプトはブックのみアクセス（マシン・認証トークン不可）のサンドボックス——監査説明が要る金融系に効く比較。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/office/dev/scripts/develop/macros-power-automate" target="_blank" rel="noopener">Use macro-enabled files in Power Automate flows</a> / <a href="https://learn.microsoft.com/en-us/office/dev/scripts/resources/vba-differences" target="_blank" rel="noopener">Differences between Office Scripts and VBA</a> / <a href="https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel" target="_blank" rel="noopener">PAD Excelアクション</a></p>
+
+<h3>5-4. すぐ作れる公式サンプル4選</h3>
+<div class="tblwrap"><table>
+<tr><th>サンプル</th><th>用途</th><th>URL</th></tr>
+<tr><td>Convert CSV files to Excel workbooks</td><td>取引先CSVの自動xlsx化・整形（帳票整形の定番）</td><td><a href="https://learn.microsoft.com/en-us/office/dev/scripts/resources/samples/convert-csv" target="_blank" rel="noopener">Learn</a></td></tr>
+<tr><td>Write a large dataset</td><td>5MB/120秒制限を回避する分割書き込みの型</td><td><a href="https://learn.microsoft.com/en-us/office/dev/scripts/resources/samples/write-large-dataset" target="_blank" rel="noopener">Learn</a></td></tr>
+<tr><td>Task reminders（公式シナリオ）</td><td>Excel進捗表→遅延抽出→Teamsアダプティブカード催促→回答書き戻し</td><td><a href="https://learn.microsoft.com/en-us/office/dev/scripts/resources/scenarios/task-reminders" target="_blank" rel="noopener">Learn</a></td></tr>
+<tr><td>SPリスト⇔Excel転記</td><td>Get items→Select整形→配列を「entire array」で渡しsetValues一括書き込み（1行ずつのExcelコネクタより高速・ロック競合も減）</td><td><a href="https://learn.microsoft.com/en-us/office/dev/scripts/develop/power-automate-parameters-returns" target="_blank" rel="noopener">Learn</a></td></tr>
+</table></div>
+</section>
+
+<section class="ch" id="ch6">
+<h2><span class="num">第6章</span>4技術の複合アーキテクチャと運用信頼性設計</h2>
+
+<h3>6-1. 役割分担の必然性（なぜ4点セットなのか）</h3>
+<div class="tblwrap"><table>
+<tr><th>層</th><th>担当</th><th>選ばれる理由</th></tr>
+<tr><td>受付・台帳・キュー</td><td>SharePointリスト</td><td>追加費用ゼロ・フォーム/承認/ビュー書式内蔵・フローとの親和性</td></tr>
+<tr><td>オーケストレーション</td><td>クラウドフロー</td><td>トリガー・分岐・承認・通知・リトライ。コネクタのある系は全部ここ</td></tr>
+<tr><td>Excel帳票の整形</td><td>Office Scripts</td><td>Excelコネクタの「テーブル必須・低速」制約を回避し任意セル・書式を一括処理（E3で無料）</td></tr>
+<tr><td>基幹画面入力</td><td>PAD</td><td>コネクタもAPIもないレガシーへの最終手段</td></tr>
+</table></div>
+<ul>
+<li><b>「読み取りはAI・入力はRPA」</b>の分業が業界横断で定着: AI-OCR/AI Builderで帳票抽出→RPAが基幹入力（生成AI三つ巴型=OCR→生成AI整形→RPA登録も出現）。姉妹編第9章のContent Understanding/Document Intelligenceがこの「読み取り」側を担う。<span class="badge b-vendor">ベンダー</span></li>
+<li><b>PAD脱却の段階論も知っておく</b>: コミュニティの定石は「基幹登録は画面直打ちよりCSV取込・API・標準インポートを優先、PADは整形と橋渡し」「5年以上使うシステムはAPI-first、RPAはEoL/API無しの繋ぎ」（ストラングラーパターン）。直打ちPADの弱点=UI変更で修正必須・表示待ちで遅い・失敗時に「どこまで入力されたか」判定困難。<span class="badge b-comm">コミュニティ</span></li>
+</ul>
+
+<h3>6-2. エラーハンドリングの型（公式ガイダンス準拠） <span class="badge b-official">公式</span></h3>
+<div class="flow">
+<span class="step">[Try] Scope（本体処理）</span><span class="arr">→</span>
+<span class="step">[Catch] Scope（実行後の構成=失敗/タイムアウト時）</span><span class="arr">→</span>
+<span class="step">[Finally] Scope（全4状態チェック）</span>
+</div>
+<ul>
+<li>Catch内: <code>result('Try')</code>→アレイのフィルター処理（status eq 'Failed'）で失敗アクションと詳細を抽出→<code>workflow()</code>関数＋Composeで実行URLを組み立て→エラーログリストへ記録→Teams/メール通知→Terminate(Failed)。</li>
+<li>実行後の構成は4状態（成功/失敗/スキップ/タイムアウト）。失敗アクションの後続はSkippedになる「カスケード失敗」——根本原因は最初の失敗アクションのみ。<b>過剰なカスタムログはアクション数増=PPR消費増のアンチパターン</b>と公式明記。</li>
+<li>再試行ポリシー: 対象は408/429/5xx。既定は指数バックオフ（Low=最大2回/Medium・High=最大12回）、最大90回・最小遅延5秒・最大遅延1日まで調整可。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/ja-jp/power-automate/guidance/coding-guidelines/error-handling" target="_blank" rel="noopener">Learn: 堅牢なエラー処理（公式コーディングガイドライン）</a></p>
+
+<h3>6-3. 実行履歴・監視の3層 <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>保持は約1か月</b>: 現行Learnは実行30日・履歴保持30日（Dataverse FlowRunの既定TTLは28日）。長期保全は<b>ソリューションフロー＋FlowRunテーブル退避</b>（TTLを60日等へ直接編集可・書き込みはPPR消費なし・非ロスレス）か、Application Insights連携（<b>Managed Environments限定</b>・Failed requestsアラート→Webhook→Teams通知）。</li>
+<li><b>失敗通知は2系統</b>: 実行単位アラートメール（接続切れ・スロットリング等「修正手順が特定できる失敗」のみ・同一フロー28日クールダウン・宛先は所有者/共同所有者のみ）＋週次失敗ダイジェスト。<b>全失敗の網羅はPPACの「Monitor」体験</b>（2025-08 GA・除外なし）。</li>
+<li>監視の答え方: 「個人=ポータルの実行履歴／運用チーム=Automation Center・PPAC Monitor／長期保全=Dataverse退避＋App Insights」の3層。</li>
+</ul>
+
+<h3>6-4. APIリクエスト上限（PPR）とライセンス設計 <span class="badge b-verified">検証済</span></h3>
+<div class="tblwrap"><table>
+<tr><th>ライセンス</th><th>公式上限（24時間）</th><th>移行期間中の実効上限</th></tr>
+<tr><td>M365付属（E3等）・per app・Free</td><td>6,000/ユーザー</td><td>Low: 10,000/フロー</td></tr>
+<tr><td>Premium・Power Apps per user・D365 Enterprise</td><td>40,000/ユーザー（複数保有は合算）</td><td>Medium: 200,000/フロー</td></tr>
+<tr><td>Process・per-flow（レガシー）</td><td>250,000/ライセンス（スタック可）</td><td>High: 500,000/ライセンス</td></tr>
+</table></div>
+<ul>
+<li>2026年8月時点でも全組織が「移行期間」中で実効上限は緩い（別枠でユーザーあたり100万アクション/日・5分あたり10万リクエスト）。<b>設計は公式上限ベースで行うのが公式推奨</b>。超過は即エラーでなくスロットリング（減速）→恒常14日で自動停止。</li>
+<li>カウント対象は全アクション（Compose・変数初期化も1、再試行・ページネーションも加算）。<b>デスクトップフロー実行はPPRを消費しない</b>（クラウド側アクションのみ）。</li>
+<li>自動化/スケジュールフローは<b>所有者のリミット</b>、インスタントフローは起動ユーザーのリミットを使用。SPN所有フローはProcess割当か指定ライセンスユーザーでリミット確保（なければテナント共有プール25,000/日のみ）。</li>
+</ul>
+
+<h3>6-5. 接続・アカウント設計（退職耐性） <span class="badge b-official">公式</span></h3>
+<ul>
+<li><b>所有者退職の三重苦</b>: ①退職者名義の接続が失効 ②フローが<b>Lowプロファイルへ降格</b>（公式文言「the flow reverts to the Low performance profile」——ページネーション5,000件・6,000 PPR相当に縮小）③孤児フロー化。<b>退職対応は「接続修復＋所有者変更」までがワンセット</b>。</li>
+<li>孤児フローの公式手順: PPAC環境&gt;リソース&gt;フローでOwners空を特定→Share追加。大量なら PowerShell <code>Get-AdminFlow -CreatedBy</code> → <code>Set-AdminFlowOwnerRole</code> で一括修復。</li>
+<li><b>公式ベストプラクティス</b>: 重要・長期稼働フローは<b>サービスプリンシパル（SPN）所有</b>＋運用チームを共同所有者に。ユーザー文脈が必要な対話型のみユーザー所有。実行専用共有時は「実行ユーザーの接続か作成者の埋め込み接続か」を選択可。</li>
+<li><b>サービスアカウントの落とし穴=条件付きアクセス</b>: CAポリシー追加で既存接続がAADSTS50076で失敗。<b>利用規約（ToU）付きポリシーはサイレントトークン更新を壊すため接続所有アカウントの除外が公式推奨</b>。「信頼済みデバイスでMFAを記憶」は接続が14日で失効するようになるため使用非推奨。個別アプリ指定時はMicrosoft Flow Service（7df0a125-…）を含める。</li>
+</ul>
+
+<h3>6-6. 統制ツールの2026年大転換 <span class="badge b-official">公式</span></h3>
+<div class="note red"><b>⚠ 面談で古い答えをしないための要注意点</b><b>CoE Starter Kitはメンテナンス終了</b>（Learn明記「no longer actively maintained」、GitHubは2026-07アーカイブ）。<b>PAD向けAutomation Kitも同様に終了</b>。移行先は<b>Power Platform管理センター（PPAC）標準機能</b>: Inventory（テナント全量棚卸し）/Usage（利用状況・所有者特定）/Monitor（稼働ヘルス）/Actions=Power Platform Advisor（リスク検出・是正）。「CoE Kitで統制します」は2026年時点では情報が古い回答になる。野良フロー対策の実務は「PPACのInventoryで全量把握→台帳突合→共同所有者付与→接続付け替え→サービスアカウント/SPN＋ソリューション化」。</div>
+</section>
+
+<section class="ch" id="ch7">
+<h2><span class="num">第7章</span>リース業界のRPA事例と自身の実績対応表</h2>
+
+<h3>7-1. リース・金融のRPA/自動化事例（この4技術が刺さる業務の傍証）</h3>
+<div class="tblwrap"><table>
+<tr><th>企業</th><th>内容</th><th>示唆</th><th>信頼性</th></tr>
+<tr><td>三井住友ファイナンス&リース</td><td>約20万時間相当の業務をリストアップし<b>十数万時間相当を自動化済み</b>（UiPath、2017〜）。FAX書類（見積書・注文書・解約書）のAI自動仕分け、小口リース与信審査の高速化。推進体制は<b>各部門RPAアンバサダー20数名＋CoE支援の「ユーザー主体」</b></td><td>リース事務のRPA対象=FAX帳票仕分け・審査事務。体制論（現場主体＋CoE）はPower Platform内製にそのまま通用。情報は2017-19年で現在は変わっている可能性あり</td><td><span class="badge b-vendor">ベンダー</span></td></tr>
+<tr><td>東京センチュリー</td><td>RPA全社展開で<b>年間8,000時間分を自動化</b>（2020年報道）。野良ロボット対策に工夫</td><td>リース大手のRPA適用実績。古い情報</td><td><span class="badge b-media">報道</span></td></tr>
+<tr><td>芙蓉総合リース</td><td>ビジネス部門の「<b>毎日何百・何千件の基幹システム入力</b>」をRPA化（2019年〜他社RPA、2023年キーエンスRK導入）</td><td><b>リース実務でRPAが充てられる典型=大量の基幹手入力</b>。仮説A（PAD=基幹転記）の直接的傍証</td><td><span class="badge b-vendor">ベンダー</span></td></tr>
+<tr><td>信用保証協会3協会（コムチュア支援）</td><td>青森=決算書OCR操作自動化・科目/金額チェック標準化、横浜=オンプレシステムへのデータ連携・印刷、神奈川=ログイン→データ登録→帳票作成</td><td>審査事務・帳票処理でリース審査に最も近い公開例。<span class="badge b-fixed">訂正済</span> ページに「WinActor/UiPathからの移行」の明記はなく、3事例の使用製品がPADかも特定されていない（PAD移行提案は同社の提案メニューとしての記載）</td><td><span class="badge b-vendor">ベンダー</span></td></tr>
+<tr><td>あいおいニッセイ同和損保</td><td>Power Automate（クラウド＋PAD）市民開発型・約1,000人規模（第3章）</td><td>金融でのPAD全社展開の公式事例</td><td><span class="badge b-official">公式</span></td></tr>
+</table></div>
+<div class="note"><b>💡 リース業文脈への接続（仮説）</b>姉妹編第10章で確認した業務構造と重ねると、この4技術が刺さる典型業務は: ①見積書・注文書・物件借受証の受領→基幹入力（PAD）②満了管理台帳のExcel分散→SPリスト化＋進捗フロー ③償却資産申告・保険関連の定型帳票作成（Office Scripts）④新リース会計基準（2027年4月）対応での契約棚卸し・Excel台帳整備の急増——と推定される。実際の対象業務は着任後のヒアリングで確認。</div>
+
+<h3>7-2. 自身の実績と4項目の対応（回答準備の材料）</h3>
+<div class="tblwrap"><table>
+<tr><th>確認項目</th><th>該当する既存実績（過去成果物ベース）</th><th>ギャップと埋め方</th></tr>
+<tr><td>① SPリストをデータソースとした開発</td><td><b>実績多数・直球該当</b>: M365設定変更タスク管理システム（Forms×Lists×Power Automate、親子2リスト＋フロー4本＋Approvals承認＋PnP JSONビュー書式のガント表示）／ゼロコスト連携パターン集P1-P10（SPリスト統一・キュー疎結合・Approvals）／基幹回答エージェント等でのリスト活用設計</td><td>ギャップ小。本章2-1の制限値（LVT・12参照列・ページネーション）を語彙として補強</td></tr>
+<tr><td>② PAD</td><td>実務での構築実績の記録なし（クラウドフロー側は多数）</td><td><b>ギャップあり</b>。90日試用版=Premium相当＋無人込みで個人検証可。PL-500公式ラボ＋レコーダーで基本操作→セレクタ編集→例外処理の順に習得（第3章・第4章が教材）</td></tr>
+<tr><td>③ クラウド＋PAD連携</td><td><b>クラウド側の設計知見は豊富</b>: トリガー設計・キュー疎結合・承認・No charge境界・エラーハンドリング。PADへの接続部分のみ未経験</td><td>Lab03で「デスクトップフローを実行」アクション＋マシン登録を1回通せば構成全体は説明可能。ライセンス（Premium+Process）と実行モード3種は本資料で即答レベルに</td></tr>
+<tr><td>④ Office Scripts</td><td>実務での記録なし（近縁: Office Script前処理を含む議事録フロー調査、Excel系はPowerShell/COM操作・pptx/docx生成の実績多数、TypeScriptはATKカスタムエンジンで使用経験）</td><td><b>ギャップ中</b>。TypeScript経験があるため学習コストは低い。公式サンプル4選（5-4）を個人テナントで写経→SPリスト⇔Excel転記まで作れば実戦レベル</td></tr>
+</table></div>
+<p class="small">※この表は事実の整理であり、先方への回答方針（何をどう伝えるか）はユーザー判断。個人テナント（Business Premium＋M365 Copilot）でも①④は完全に検証可能。②③はPower Automate 90日試用＋手持ちPC（Win11 Pro）のマシン登録で検証可能。</p>
+</section>
+
+<section class="ch" id="ch8">
+<h2><span class="num">第8章</span>未確認事項・検証での訂正一覧</h2>
+<h3>8-1. 敵対的検証で細部を訂正した事項</h3>
+<div class="tblwrap"><table>
+<tr><th>#</th><th>初期調査の記述</th><th>訂正内容</th></tr>
+<tr><td>1</td><td>Power AppsのSharePoint複合型委任改善は2022年</td><td><b>2019年8月14日</b>公開の公式ブログが正（既存アプリは再保存・再公開で有効化の記述は正しい）</td></tr>
+<tr><td>2</td><td>有人PAD実行は「クラウドフロー作成アカウント」とPCサインインの一致が必要</td><td>正確には<b>「デスクトップフロー接続に指定したアカウント」とPCのWindowsセッションの一致</b>（sign-in接続の場合のみ接続作成者のEntraアカウントと実質一致）</td></tr>
+<tr><td>3</td><td>コムチュア事例=「WinActor/UiPathからPAD移行」の実例</td><td>ページに移行元の明記なし・3事例の使用製品もPADと特定されず。「PAD移行でライセンス削減」は同社の提案メニューとしての記載</td></tr>
+<tr><td>4</td><td>大規模リスト公式ガイドはLearn内</td><td>PnPコミュニティドキュメントへ移転済み（Microsoft公式ドキュメントではない点に留意）。「モダンUIの自動フォールバック表示」も公式サポート記事には明記なし</td></tr>
+</table></div>
+<h3>8-2. 未確認・要実機確認</h3>
+<ul>
+<li>SharePointトリガーのポーリング間隔のライセンス別数値（旧情報の1分/5分/15分は現行公式ドキュメントに記載なし）。</li>
+<li>Agent BuilderのSPリストナレッジの上限値（コミュニティ報道の「2万項目」は一次未確認）。SharePoint list agentのGA詳細は自テナントのメッセージセンター（MC）で要確認。</li>
+<li>Copilot in ExcelのOffice Scripts専用生成機能（Automateタブ組み込み）の公式ドキュメントは未確認——実態はCopilotチャット/Agent Modeでコード生成→貼り付け。参画後にテナント実機で導線確認が安全。</li>
+<li>PADのCopilotフロー生成の日本展開時期（現在は米国環境・英語のみ）。Self-healingエージェントのGA時期。</li>
+<li>Copilot StudioからのPAD直接呼び出し（2026 wave 1計画。実装時点の最新サポート状況を要確認）。</li>
+<li>デスクトップフロー実行の従量課金単価（Learnメーター表で有人$0.60/回・無人$3.00/回を確認したが、日本円実勢は料金計算ツールで要確認）。</li>
+<li>求人市場の数値（案件2,078件・平均単価62万円）は掲載時点の変動値。</li>
+</ul>
+<h3>8-3. 時限性のある日付</h3>
+<div class="tblwrap"><table>
+<tr><th>日付</th><th>イベント</th></tr>
+<tr><td>済（2023-06-30）</td><td>デスクトップフロー用ゲートウェイのサポート終了（直接接続へ一本化済み）</td></tr>
+<tr><td>済（2025-10-27）</td><td>Office Scripts管理設定のCloud Policyサービス移行</td></tr>
+<tr><td>済（2026-04-02）</td><td>SharePoint ACS/アドインモデル完全廃止（既存連携の棚卸し要）</td></tr>
+<tr><td>済（2026-07）</td><td>CoE Starter Kit GitHubアーカイブ（統制はPPAC標準機能へ）</td></tr>
+<tr><td>2026-11-01</td><td>AI Builderシードクレジット削除（Premium付属5,000/月も対象。姉妹編第6章）</td></tr>
+</table></div>
+<p style="text-align:right;font-size:12.5px"><a href="#toc">▲ 目次へ戻る</a></p>
+</section>
+
+</div>
+<footer>
+<p>確認依頼4項目 技術調査報告書（自習用）｜作成 2026-09-03｜調査: 5次元並列Web調査＋敵対的検証＋欠落補完（13エージェント・ツール呼び出し275回）。姉妹編「Azure OpenAI × M365 Copilot × Power Platform 実践調査報告書」（index.html）と併読前提。価格・機能は2026年9月3日時点の調査値であり、導入判断時はMicrosoft Learn・公式価格ページで再確認のこと。</p>
+</footer>
+</body>
+</html>
